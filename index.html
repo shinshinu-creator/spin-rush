@@ -245,6 +245,7 @@ html.playing #arena{height:clamp(126px,calc(100svh - 375px),715px)}
  <nav aria-label="メニュー"></nav>
  <div class="row"><button id="gear">設定</button><div class="cash"><span class="coin">C</span><span id="money"></span></div></div>
 </header>
+<div id="saveNotice" hidden role="alert" style="padding:10px 16px;background:#523620;color:#fff0cf;font-size:13px;text-align:center"></div>
 <main>
  <section id="fight">
   <div class="hud">
@@ -268,8 +269,12 @@ html.playing #arena{height:clamp(126px,calc(100svh - 375px),715px)}
 <p>機種変更や別の公開サイトへの引き継ぎに使えます。</p>
 <div class="row"><button class="sub" id="exportSave">ファイルに保存</button><button class="sub" id="importSave">ファイルから復元</button></div>
 <input id="importSaveFile" type="file" accept=".json,application/json" hidden>
-<p id="backupStatus" role="status" aria-live="polite">復元すると現在のデータが上書きされます。</p>
+<p id="backupStatus" role="status" aria-live="polite">自動保存の状態を確認中…</p>
+<div class="row"><button class="sub" id="historyOpen">自動バックアップ履歴</button><button class="sub" id="retrySave">今すぐ保存</button></div>
+<p>通常の履歴30件と、レア獲得・重要な変更の履歴40件をこの端末に保存します。</p>
+<div id="historyList" hidden style="text-align:left;max-height:45svh;overflow:auto"></div>
 <button class="primary" onclick="this.closest('dialog').close()">閉じる</button></dialog>
+<dialog id="saveConflict"><h2>別の画面でセーブが更新されました</h2><p id="conflictText"></p><button class="primary" id="reloadSave">新しいデータを読み込む</button><p>再読み込み後、設定の自動バックアップ履歴を確認できます。</p></dialog>
 <script>
 // IDs 0–5 are the original models. The same ID always identifies the same part within its slot.
 const labels=['上','中','下'], statLabels=['攻撃','防御','持久','機動']
@@ -585,8 +590,103 @@ function topArt(b,part=-1){
 
 const $=q=>document.querySelector(q),nav=$('nav'),dlg=$('dialog'),C=$('#arena'),g=C.getContext('2d'),pi=Math.PI,tau=pi*2,blue='#7de1de',red='#fe896a'
 let data={money:600,build:[0,0,0],owned:[[0],[0],[0]]},page=0,slot=0,rival=[1,1,1],running=false,paused=false,ending=false
-try{data=JSON.parse(localStorage.spinRush1)||data}catch{}
-function save(){money.textContent=data.money.toLocaleString();try{localStorage.spinRush1=JSON.stringify(data)}catch{}}
+const saveKey='spinRush1',historyPrefix=saveKey+'.history.'
+let lastSavedRaw=null,readFailed=false,saveLocked=false,lastSnapshotRaw=null
+try{
+ lastSavedRaw=localStorage.getItem(saveKey)
+ if(lastSavedRaw!==null){
+  const loaded=JSON.parse(lastSavedRaw)
+  if(!loaded||!Array.isArray(loaded.owned)||loaded.owned.length!==3||!Array.isArray(loaded.build)||loaded.build.length!==3||!Number.isSafeInteger(loaded.money))throw Error('Invalid save')
+  data=loaded
+ }
+}catch{readFailed=true}
+function saveNotice(message=''){
+ const el=$('#saveNotice');el.textContent=message;el.hidden=!message
+ $('#backupStatus').textContent=message||'自動保存済み'
+}
+function historyRecords(){
+ const records=[]
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i)
+  if(!key?.startsWith(historyPrefix))continue
+  try{
+   const r=JSON.parse(localStorage.getItem(key))
+   if(typeof r.raw==='string'&&Number.isFinite(r.at))records.push({...r,key})
+  }catch{}
+ }
+ return records.sort((a,b)=>b.at-a.at||b.key.localeCompare(a.key))
+}
+function stashSnapshot(raw,reason='自動保存',important=false){
+ if(raw===null)return true
+ try{
+  const records=historyRecords()
+  // Identical snapshots need only one copy, except when upgrading their retention class.
+  if(records.some(r=>r.raw===raw&&(!important||r.important)))return true
+  const at=Date.now(),key=historyPrefix+at+'-'+Math.random().toString(36).slice(2)
+  // Evict only this class, retaining at least the newest entries of the other class.
+  const same=records.filter(r=>!!r.important===important),limit=important?40:30
+  for(const r of same.slice(limit-1))localStorage.removeItem(r.key)
+  localStorage.setItem(key,JSON.stringify({at,reason,important,raw}))
+  return true
+ }catch{return false}
+}
+function changeReason(before,after){
+ if(!before)return ''
+ try{
+  const old=JSON.parse(before),next=JSON.parse(after)
+  const gained=next.owned.some((list,j)=>list.some(k=>!old.owned[j]?.includes(k)&&(rank[k]!=='R'||k>=gachaCount)))
+  if(gained)return 'レア・限定パーツ獲得'
+  if(next.extraOwned?.some(id=>!old.extraOwned?.includes(id)))return 'スキル獲得'
+  if(next.owned.some((list,j)=>old.owned[j]?.some(k=>!list.includes(k))))return 'パーツ売却後'
+  if((next.cleared||0)>(old.cleared||0))return 'ストーリー進行'
+  if((next.arenaBest||0)>(old.arenaBest||0)&&[20,30,40].includes(next.arenaBest))return '闘技場到達'
+ }catch{}
+ return ''
+}
+function lockSave(current){
+ if(saveLocked)return false
+ saveLocked=true
+ const saved=stashSnapshot(lastSavedRaw,'上書き前のデータ',true)
+ const local=JSON.stringify(data)
+ const pending=local===lastSavedRaw||stashSnapshot(local,'別画面の未反映データ',true)
+ running=false;ending=false
+ $('#conflictText').textContent=saved&&pending?'古い画面からの上書きを停止しました。この画面のデータもバックアップ履歴に残しました。':'古い画面からの上書きを停止しました。一部のバックアップを保存できませんでした。'
+ const conflict=$('#saveConflict')
+ if(!conflict.open)conflict.showModal()
+ return false
+}
+function save(){
+ money.textContent=data.money.toLocaleString()
+ if(saveLocked)return false
+ if(readFailed){saveNotice('セーブを読み込めませんでした。上書きは停止中です。設定からバックアップを確認してください。');return false}
+ try{
+  const current=localStorage.getItem(saveKey)
+  if(current!==lastSavedRaw)return lockSave(current)
+  const next=JSON.stringify(data)
+  let backed=true
+  if(current!==null&&current!==lastSnapshotRaw){
+   const first=historyRecords().length===0
+   backed=stashSnapshot(current,first?'アップデート前のデータ':'自動保存',first)
+   if(backed)lastSnapshotRaw=current
+  }
+  if(current!==next){
+   const reason=changeReason(current,next)
+   if(reason==='パーツ売却後')backed=stashSnapshot(current,'パーツ売却前',true)&&backed
+   // Check again after writing history, before replacing the primary save.
+   if(localStorage.getItem(saveKey)!==lastSavedRaw)return lockSave()
+   localStorage.setItem(saveKey,next)
+   lastSavedRaw=next
+   const added=stashSnapshot(next,reason||'自動保存',!!reason)
+   if(added)lastSnapshotRaw=next
+   backed=added&&backed
+  }
+  saveNotice(backed?'':'セーブ済みですが、自動バックアップを作成できませんでした。設定からファイルに保存してください。')
+  return true
+ }catch{
+  saveNotice('セーブできませんでした。ゲームを閉じず、設定からファイルに保存してください。')
+  return false
+ }
+}
 data.levels??=[{},{},{}]
 data.cleared??=0
 data.chips??=0
@@ -1659,9 +1759,8 @@ toggle.onclick=()=>gyro.on?off():enable()
 $('#center').onclick=()=>{gyro.zero=null;gyro.x=gyro.y=0}
 $('#sens').value=data.sens||100
 $('#sens').oninput=e=>{data.sens=+e.target.value;save()}
-if(data.gyro)enable(true)
 // Save backups are local files. Nothing is sent to a server.
-const saveKey='spinRush1',backupFormat='SPIN_RUSH_SAVE',backupVersion=1
+const backupFormat='SPIN_RUSH_SAVE',backupVersion=1
 const shapeObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 const whole=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max
 function validateSave(raw){
@@ -1708,6 +1807,72 @@ function validateSave(raw){
  return result
 }
 const backupStatus=$('#backupStatus'),importFile=$('#importSaveFile')
+function describeSave(v){
+ const parts=v.owned.flatMap((ids,j)=>ids.map(k=>({k,j})))
+ const rare=parts.filter(({k})=>rank[k]==='SSR')
+ return v.money.toLocaleString()+' C / パーツ '+parts.length+'個（SSR '+rare.length+'個） / スキル '+(v.extraOwned?.length||0)+'個 / ストーリー '+(v.cleared||0)+'/8 / 闘技場 '+(v.arenaBest||0)+'戦'
+}
+function restoreSave(imported){
+ const old=localStorage.getItem(saveKey)
+ if(!readFailed&&old!==lastSavedRaw){lockSave(old);return false}
+ if(old!==null){
+  if(!stashSnapshot(old,'復元直前',true))throw Error('現在のデータをバックアップできないため、復元を中止しました。')
+  localStorage.setItem(saveKey+'.beforeImport',old)
+ }
+ if(localStorage.getItem(saveKey)!==old){lockSave();return false}
+ const next=JSON.stringify(imported)
+ localStorage.setItem(saveKey,next)
+ lastSavedRaw=next;data=imported
+ stashSnapshot(next,'復元後',true)
+ saveLocked=true
+ location.reload()
+ return true
+}
+function renderHistory(){
+ const list=$('#historyList');list.replaceChildren();list.hidden=false
+ try{
+  const records=historyRecords()
+  const old=localStorage.getItem(saveKey+'.beforeImport')
+  if(old!==null&&!records.some(r=>r.raw===old))records.push({raw:old,reason:'以前のファイル復元直前',at:0})
+  let count=0
+  for(const r of records){
+   let v
+   try{v=validateSave(JSON.parse(r.raw))}catch{continue}
+   const card=document.createElement('div')
+   card.style.cssText='border-top:1px solid #333941;padding:10px 0'
+   const heading=document.createElement('b')
+   heading.textContent=(r.at?new Date(r.at).toLocaleString('ja-JP'):'日時不明')+'　'+r.reason
+   const summary=document.createElement('p');summary.textContent=describeSave(v)
+   const details=document.createElement('details'),caption=document.createElement('summary')
+   caption.textContent='所持パーツ・スキルを見る'
+   const contents=document.createElement('p')
+   contents.style.whiteSpace='pre-line'
+   contents.textContent=v.owned.map((ids,j)=>labels[j]+'：'+ids.map(k=>names[j][k]+' ['+rank[k]+'] Lv.'+(v.levels?.[j]?.[k]||1)).join('、')).concat('スキル：'+(v.extraOwned||[]).map(id=>extraSkills[id].name).join('、')).join('\n')
+   details.append(caption,contents)
+   const button=document.createElement('button')
+   button.className='sub';button.textContent='このデータを復元'
+   button.onclick=()=>{
+    if(running||ending||saveLocked)return
+    if(!confirm('この時点に戻しますか？\n'+describeSave(v)+'\n現在の進行は別の履歴にバックアップします。'))return
+    try{restoreSave(v)}catch(e){backupStatus.textContent='復元失敗：'+e.message}
+   }
+   card.append(heading,summary,details,button);list.append(card);count++
+  }
+  if(!count)list.textContent='まだ復元できる履歴がありません。'
+ }catch{list.textContent='バックアップ履歴を読み込めませんでした。'}
+}
+$('#historyOpen').onclick=()=>{const list=$('#historyList');if(list.hidden)renderHistory();else list.hidden=true}
+$('#retrySave').onclick=()=>{save();if(!$('#historyList').hidden)renderHistory()}
+$('#reloadSave').onclick=()=>location.reload()
+$('#saveConflict').addEventListener('cancel',e=>e.preventDefault())
+window.addEventListener('storage',e=>{
+ if((e.key===saveKey||e.key===null)&&!saveLocked&&!readFailed){
+  try{if(localStorage.getItem(saveKey)!==lastSavedRaw)lockSave()}catch{}
+ }
+})
+window.addEventListener('pageshow',()=>{
+ if(!saveLocked&&!readFailed)try{if(localStorage.getItem(saveKey)!==lastSavedRaw)lockSave()}catch{}
+})
 $('#exportSave').onclick=()=>{
  if(running)return
  try{
@@ -1726,13 +1891,8 @@ importFile.onchange=async()=>{
   if(file.size>1024*1024)throw Error('ファイルが大きすぎます。')
   const imported=validateSave(JSON.parse(await file.text()))
   if(!confirm('読み込むデータ：'+imported.money.toLocaleString()+' C / ストーリー '+(imported.cleared??0)+'/8　現在のセーブデータを上書きしますか？')){backupStatus.textContent='読み込みをキャンセルしました。';return}
-  const old=localStorage.getItem(saveKey)
-  if(old!==null){try{localStorage.setItem(saveKey+'.beforeImport',old)}catch{}}
-  localStorage.setItem(saveKey,JSON.stringify(imported))
-  // Replace the in-memory state too, so no pending callback can save old values.
-  data=imported
-  alert('セーブデータを読み込みました。ゲームを再読み込みします。')
-  location.reload()
+  if(running||ending||saveLocked)return
+  restoreSave(imported)
  }catch(e){backupStatus.textContent='読み込みに失敗しました。'+e.message}
 }
 
@@ -1885,13 +2045,14 @@ function show(i,keepPosition=false){
  if(running||ending)return
  page=i;if(i!==1||!keepPosition)selling=false
  if(!keepPosition)window.scrollTo(0,0)
- save();fight.hidden=i!==0;panel.hidden=!i
+ save();if(saveLocked)return false;fight.hidden=i!==0;panel.hidden=!i
  ;[...nav.children].forEach((b,j)=>b.className=(i===0?(inArena()?4:stage>=0?3:0):i)===j?'active':'')
  if(i===3)story()
  else if(i===4)arenaSummary()
  else if(i===0)ready()
  else if(i===1)customize()
  else gacha()
+ return true
 }
 function label(j,k){
  return '<span class="grade" style="--tone:'+tint(k)+'">'+rank[k]+'</span> '+labels[j]
@@ -1970,7 +2131,7 @@ function pullExtra(count=1){
  if(!Number.isInteger(count)||count<1||count>maxExtraDraw())return
  extraResults=rollExtraBatch(count)
  if(!extraResults.length)return
- show(2)
+ show(2);if(saveLocked)return
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
  if(extraResults.every(r=>r.duplicate)){revealExtra();return}
@@ -1998,7 +2159,7 @@ function pull(count=1){
  if(timer||data.money<count*100)return
  data.money-=100*count
  batch=Array.from({length:count},rollPart)
- show(2)
+ show(2);if(saveLocked)return
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
  if(batch.some(x=>!x.dup)){
@@ -2025,6 +2186,6 @@ function reveal(){
  })
  if(count===10)$('#results').insertAdjacentHTML('afterend','<p class="selectHint">タップで装着。強化は自動で反映されます。</p>')
 }
-show(0);requestAnimationFrame(frame)
+show(0);if(data.gyro&&!saveLocked)enable(true);requestAnimationFrame(frame)
 
 </script></body></html>
