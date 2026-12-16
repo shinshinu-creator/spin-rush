@@ -202,6 +202,9 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
 .arenaTrack .done{border-color:#426762;color:#8ce0ba;background:#172b27}
 .arenaTrack .now{border-color:#e5bc82;color:#f6dbac;background:#3a2c21;box-shadow:0 0 10px #dca96633}
 .arenaTrack .milestone{border-bottom:2px solid #a67a4a}
+.arenaTrack .checkpoint{border:2px solid #a984e7;color:#d2baff}
+.arenaTrack .checkpoint.done{background:#322348;border-color:#b895f4;color:#f2e7ff}
+.arenaSave{margin:10px 0 14px;color:#d2baff;font-size:14px;font-weight:600}
 .arenaRecord{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 0}
 .arenaRecord>div{padding:12px 8px;background:#171b20;border:1px solid #313840;border-radius:12px}
 .arenaRecord b{display:block;color:var(--accent);font:700 28px Arial}
@@ -210,6 +213,24 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
 .arenaTitle{color:var(--gold);font-weight:700}
 .playing #rewards:has(.arenaReward){display:none}
 @media(max-width:450px){.arenaTrack{grid-template-columns:repeat(8,1fr)}nav button{font-size:12px}}
+
+#skillActions{display:flex;gap:7px;width:min(92vw,480px);justify-content:center}
+#skillActions button{flex:1;min-width:0;max-width:240px;min-height:44px;height:auto;padding:7px 8px;font-size:13px;margin-top:6px;white-space:normal;line-height:1.35}
+#extraCast{border:1px solid #c5a46e;background:#3b3020;color:#ffe0a3;border-radius:10px}
+#extraCast:disabled{opacity:.65}
+.skillLoadout{background:#151b20;border:1px solid #333a42;border-radius:12px;padding:11px 12px;margin:10px 0 17px;text-align:left}
+.skillLoadout select{max-width:100%;color:#ffe0a3;background:#282319;border:1px solid #645636;padding:8px;border-radius:7px;font-size:14px}
+.skillLoadout p{text-align:left;margin:6px 0 0;font-size:13px}
+.skillLoadout .row{justify-content:space-between;flex-wrap:wrap}
+.gachaTabs{display:flex;gap:8px;margin:0 auto 16px;width:min(100%,540px)}
+.gachaTabs button{flex:1;border:1px solid #343d45;background:#171b20;border-radius:10px;padding:12px}
+.gachaTabs .active{border-color:var(--accent);color:var(--accent);background:#192e2e}
+.skillPool{display:grid;gap:8px;margin:18px 0;text-align:left}
+.skillCard{border:1px solid #343a42;background:#171b20;border-radius:11px;padding:12px}
+.skillCard p{text-align:left;margin:5px 0 0}
+.skillCard h3{color:#f0f0f2}
+.extraArt{width:84px;height:84px;margin:12px auto;border-radius:50%;border:2px solid var(--tone);box-shadow:inset 0 0 0 8px #12161b,inset 0 0 0 10px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 35%,transparent);display:grid;place-items:center;color:var(--tone);font-size:31px;background:#1b2025}
+@media(max-width:420px){#skillActions button{font-size:12px;min-height:43px;max-width:none}}
 </style>
 </head>
 <body>
@@ -229,7 +250,7 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
   <div id="rewards" hidden></div>
   <button class="primary" id="start"></button>
   <div class="row" id="pad" hidden><button aria-label="左">←</button><button aria-label="上">↑</button><button>停止</button><button aria-label="下">↓</button><button aria-label="右">→</button></div>
-  <button id="cast" onclick="useSkill()" hidden></button><p id="tip"></p><div id="guide"><span id="guideText"></span><button onclick="help()">遊び方</button></div>
+  <div id="skillActions"><button id="cast" onclick="useSkill()" hidden></button><button id="extraCast" onclick="useExtra()" hidden></button></div><p id="tip"></p><div id="guide"><span id="guideText"></span><button onclick="help()">遊び方</button></div>
  </section>
  <section id="panel" hidden></section>
 </main>
@@ -628,6 +649,7 @@ const arenaFoes=[
 ]
 const inArena=()=>stage===-2
 const arenaRound=()=>Math.min(40,data.arenaCurrent+1)
+const arenaCheckpoint=(progress=data.arenaCurrent)=>progress>=30?30:progress>=20?20:0
 const arenaFoe=()=>arenaFoes[arenaRound()-1]
 const arenaPhase=n=>n<=10?'予選':n<=20?'精鋭戦':n<=30?'死闘':n<=39?'絶境':'最終決戦'
 const arenaReward=n=>({coins:100+15*n,chips:1+Math.floor((n-1)/8)})
@@ -638,7 +660,7 @@ function chooseArena(){
 }
 function resetArena(){
  if(running)return
- if(data.arenaCurrent>0&&data.arenaCurrent<40&&!confirm('現在の連勝をリセットして第1戦からやり直しますか？'))return
+ if(data.arenaCurrent>0&&data.arenaCurrent<40&&!confirm('現在の進行とセーブポイントをリセットして第1戦からやり直しますか？'))return
  data.arenaCurrent=0;save();show(4)
 }
 function choose(n){
@@ -665,7 +687,123 @@ const types=[
  ['超強敵',[10,10,5],290,7,500]
 ]
 function nextTier(r){return r<.05?2:r<.20?1:0}
-const traits=['方向をタップして突進。命中で吹き飛ばす','場所をタップ。0.46秒後に火柱が噴き上がる','0.83秒間、最初の体当たりか敵の技を防いで反撃','自分から縦横に放電。命中すると体力を6回復','発動地点に渦を残し、相手を引き寄せて連続攻撃','方向をタップ。左右から弧を描く2発を放つ','移動した跡に炎を残す。追ってくる敵を誘い込もう','場所をタップ。0.74秒後に星が集まり大ダメージ']
+const traits=['方向をタップして突進。命中で26ダメージと強い吹き飛ばし','場所をタップ。0.46秒後に火柱。命中で34ダメージ','1.1秒間、最初の体当たりか敵の技を完全に防いで29ダメージの反撃','自分から縦横に放電。26ダメージ＋体力10回復','渦で相手を引き寄せる。最大40ダメージ','左右から弧を描く2発。1発17、最大34ダメージ','移動跡に炎を残す。最大44ダメージ','場所をタップ。0.74秒後に星が集まり44ダメージ']
+// Independent equip slot: permanent skill modules, not attached to a top part.
+const extraSkills=[
+ {name:'リカバー',grade:'R',kind:'heal',mode:'self',desc:'体力を9回復。',life:.64,heal:9},
+ {name:'クイックシフト',grade:'R',kind:'dash',mode:'direction',desc:'選んだ方向に急加速して回避。直接ダメージなし。',life:.38},
+ {name:'パルス',grade:'R',kind:'pulse',mode:'self',desc:'近くにいる敵を押し返す。命中で8ダメージ。',life:.38,damage:8},
+ {name:'プロテクト',grade:'SR',kind:'guard',mode:'self',desc:'1.4秒以内の敵の攻撃1回を半減。電撃壁は対象外。',life:1.4},
+ {name:'フロスト',grade:'SR',kind:'slow',mode:'point',desc:'指定位置に1.5秒間、通常移動を鈍らせる円を生成。必殺技中は無効。',life:1.5},
+ {name:'スパーク',grade:'SR',kind:'spark',mode:'point',desc:'指定位置に0.35秒後、雷撃。命中で13ダメージ。',life:.65,damage:13},
+ {name:'再起',grade:'SSR',kind:'heal',mode:'self',desc:'体力を17回復し、移動操作の待ち時間を解消。',life:.8,heal:17},
+ {name:'ベクトル',grade:'SSR',kind:'bolt',mode:'direction',desc:'方向を狙い高速弾を発射。18ダメージ＋吹き飛ばし。',life:1,damage:18},
+ {name:'アンカー',grade:'SSR',kind:'anchor',mode:'point',desc:'指定位置に引力を発生。必殺技中の敵は引き寄せ不可。最後の衝撃が命中すれば16ダメージ。',life:1.15,damage:16}
+]
+const extraPrice=2000,extraRefund=500
+const extraTone=id=>({R:'#b2c3cf',SR:'#beb2ff',SSR:'#f1c37d'}[extraSkills[id].grade])
+const validExtra=id=>Number.isInteger(id)&&id>=0&&id<extraSkills.length
+data.extraOwned=Array.isArray(data.extraOwned)?[...new Set(data.extraOwned.filter(validExtra))]:[]
+data.extraChoice=data.extraOwned.includes(data.extraChoice)?data.extraChoice:-1
+function rollExtra(roll=Math.random(),pick=Math.random()){
+ if(data.money<extraPrice)return null
+ const grade=roll<.07?'SSR':roll<.35?'SR':'R'
+ const pool=extraSkills.flatMap((v,i)=>v.grade===grade?[i]:[])
+ const id=pool[Math.min(pool.length-1,Math.floor(pick*pool.length))]
+ const duplicate=data.extraOwned.includes(id)
+ data.money-=extraPrice
+ if(duplicate)data.money+=extraRefund
+ else{data.extraOwned.push(id);if(data.extraChoice===-1)data.extraChoice=id}
+ return {id,duplicate}
+}
+function equipExtra(id){
+ if(running||id!==-1&&!data.extraOwned.includes(id))return
+ data.extraChoice=id;show(1,true)
+}
+function extraMenu(){
+ const id=data.extraChoice,owned=[...data.extraOwned].sort((a,b)=>b-a)
+ return '<section class="skillLoadout"><h3>追加スキル　<small>ガチャ産 / 1試合1回</small></h3>'+
+ (owned.length?'<div class="row"><select aria-label="追加スキル" onchange="equipExtra(Number(this.value))"><option value="-1" '+(id===-1?'selected':'')+'>装備なし</option>'+owned.map(k=>'<option value="'+k+'" '+(k===id?'selected':'')+'>'+extraSkills[k].grade+'　'+extraSkills[k].name+'</option>').join('')+'</select><button class="sub" onclick="openSkillGacha()">スキルガチャ</button></div><p>'+(id>=0?extraSkills[id].desc:'装備するスキルを選択してください。')+'</p>':'<p>スキルモジュールを入手すると、継承技と別にもう1つ使えます。</p><button class="sub" onclick="openSkillGacha()">スキルガチャへ</button>')+'</section>'
+}
+let extraId=-1,extraUsed=false,extraTargeting=false,extraEffect=null,extraOutcome=''
+function extraUI(){
+ const el=$('#extraCast')
+ el.hidden=!running||extraId<0
+ if(el.hidden)return
+ const v=extraSkills[extraId]
+ el.disabled=extraUsed||age<2
+ const state=extraTargeting?'場内タップで発動':extraUsed?(extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
+ const text='追加 '+v.name+'　'+state
+ if(el.textContent!==text)el.textContent=text
+}
+function useExtra(){
+ if(!running||extraUsed||age<2||extraId<0)return
+ targeting=false;skillUI()
+ if(extraSkills[extraId].mode!=='self'){extraTargeting=!extraTargeting;extraUI();return}
+ launchExtra(actors[0].x,actors[0].y)
+}
+function launchExtra(x,y){
+ if(!running||extraUsed||age<2||extraId<0)return
+ const a=actors[0],v=extraSkills[extraId],d=Math.hypot(x-a.x,y-a.y)
+ if(v.mode==='direction'&&d<.04)return
+ const angle=Math.atan2(y-a.y,x-a.x)
+ extraTargeting=false;extraUsed=true;extraOutcome='使用済み'
+ const m=extraEffect={kind:v.kind,x,y,angle,start:age,life:v.life,hit:false,done:false}
+ if(v.kind==='heal'){a.h=Math.min(100,a.h+v.heal);m.x=a.x;m.y=a.y;extraOutcome='回復済み';if(extraId===6)cool=0}
+ if(v.kind==='dash'){a.vx=Math.cos(angle)*2.95;a.vy=Math.sin(angle)*2.95;a.braked=false;cool=.24;gyro.hold=true}
+ if(v.kind==='bolt'){m.x=a.x;m.y=a.y}
+ extraUI()
+}
+function extraDamage(n,b,m){
+ if(m.hit)return
+ m.hit=true;b.h-=n;extraOutcome='命中'
+ notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
+ for(let i=0;i<10;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*300-150,vy:Math.random()*300-150,c:extraTone(extraId),life:.24})
+}
+function protectDamage(n){
+ const m=extraEffect
+ if(n>0&&m?.kind==='guard'&&!m.hit&&age-m.start<=m.life){m.hit=true;extraOutcome='軽減成功';return n*.5}
+ return n
+}
+function extraArt(dt,a,b){
+ const m=extraEffect
+ if(!m)return
+ const t=age-m.start,v=extraSkills[extraId],dist=(x,y)=>Math.hypot(b.x-x,b.y-y)
+ if(t>m.life){if(v.damage&&!m.hit)extraOutcome='ミス';extraEffect=null;extraUI();return}
+ if(v.kind==='pulse'&&t<.21&&!m.hit&&dist(m.x,m.y)<.36){
+  extraDamage(v.damage,b,m)
+  if(!move||move.rest){aim(b,a,-2.1);b.coast=.27}
+ }
+ if(v.kind==='slow'&&dist(m.x,m.y)<.39&&!move){b.vx*=Math.exp(-5*dt);b.vy*=Math.exp(-5*dt)}
+ if(v.kind==='spark'&&t>=.35&&t<.47&&!m.hit&&dist(m.x,m.y)<.245)extraDamage(v.damage,b,m)
+ if(v.kind==='bolt'){
+  m.x+=Math.cos(m.angle)*2.35*dt;m.y+=Math.sin(m.angle)*2.35*dt
+  if(!m.hit&&dist(m.x,m.y)<.19){extraDamage(v.damage,b,m);if(!move||move.rest){b.vx=Math.cos(m.angle)*2.7;b.vy=Math.sin(m.angle)*2.7;b.coast=.35}}
+ }
+ if(v.kind==='anchor'){
+  if(t<.85&&dist(m.x,m.y)<.48&&(!move||move.rest)){b.vx+=(m.x-b.x)*10*dt;b.vy+=(m.y-b.y)*10*dt}
+  if(t>=.85&&t<1.0&&!m.hit&&dist(m.x,m.y)<.29)extraDamage(v.damage,b,m)
+ }
+}
+function drawExtra(){
+ if(!running||extraId<0||!extraEffect&&!extraTargeting)return
+ const a=actors[0],m=extraEffect,color=extraTone(extraId)
+ g.save();g.translate(X,Y);g.scale(R,S);g.beginPath();g.arc(0,0,1,0,tau);g.clip()
+ g.shadowBlur=7;g.shadowColor=color
+ const ring=(x,y,r,w=.018)=>{g.save();g.translate(x,y);circle(g,r,color,w);g.restore()}
+ if(extraTargeting)ring(a.x,a.y,.265+.015*Math.sin(age*12))
+ else{
+  const t=age-m.start
+  g.globalAlpha=Math.min(1,Math.max(0,(m.life-t)*6))
+  if(m.kind==='heal'||m.kind==='dash'||m.kind==='guard')ring(a.x,a.y,.22+Math.min(t,.45)*.13,m.kind==='guard'?.03:.018)
+  if(m.kind==='pulse')ring(m.x,m.y,.08+Math.min(t,.22)*1.3,.025)
+  if(m.kind==='slow')ring(m.x,m.y,.39,.025)
+  if(m.kind==='spark')ring(m.x,m.y,t<.35?.06+.18*t/.35:.245,t<.35?.02:.07)
+  if(m.kind==='bolt'&&!m.hit)ring(m.x,m.y,.065,0)
+  if(m.kind==='anchor'){ring(m.x,m.y,.48,.015);ring(m.x,m.y,t<.85?.29+.14*(1-t/.85):.29,.033)}
+ }
+ g.restore()
+}
 const skills=(j,k)=>data.inherited[j][k]||[]
 function inherit(j,k,id){
  const ids=data.inherited[j][k]??=[]
@@ -701,72 +839,73 @@ function currentSkill(){
 function skillMenu(){
  const id=currentSkill()
  if(id<0)return '<p class="skillLine">STORY 表示の限定パーツを装着すると、継承技が使えます。</p>'
- return '<div class="skillLine"><label>継承技　<select onchange="data.choice=Number(this.value);show(1,true)">'+available().map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+moves[i][0]+'</option>').join('')+'</select></label>　'+traits[id]+'</div>'
+ return '<div class="skillLine"><label>ストーリー継承技　<select onchange="data.choice=Number(this.value);show(1,true)">'+available().map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+moves[i][0]+'</option>').join('')+'</select></label>　'+traits[id]+'</div>'
 }
-let targeting=false
+let targeting=false,storyOutcome=''
 const guided=()=>[0,1,5,7].includes(skill)
 function skillUI(){
  const el=$('#cast')
  el.hidden=skill<0||!running
  if(el.hidden)return
  el.disabled=spent||age<2
- const msg=targeting?'場内をタップ・再押しで取消':spent?(burst?.hits?'命中 ×'+burst.hits:burst?'発動中':'ミス'):age<2?'あと'+Math.ceil(2-age)+'秒':guided()?'狙う':'発動'
- const text=moves[skill][0]+'　'+msg
+ const msg=targeting?'場内をタップ・再押しで取消':spent?(burst?.hits?'命中 ×'+burst.hits:burst?'発動中':storyOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':guided()?'狙う':'発動'
+ const text='継承 '+moves[skill][0]+'　'+msg
  if(el.textContent!==text)el.textContent=text
 }
 function useSkill(){
  if(!running||spent||age<2||skill<0)return
+ extraTargeting=false;extraUI()
  if(guided()){targeting=!targeting;skillUI();return}
  launch(actors[0].x,actors[0].y)
 }
 function launch(x,y){
  const a=actors[0],angle=Math.atan2(y-a.y,x-a.x)
  if((skill===0||skill===5)&&Math.hypot(x-a.x,y-a.y)<.04)return
- targeting=false;spent=true
- burst={start:age,x,y,angle,hits:0,next:0,life:[.36,.73,.83,.39,1.52,1.32,2.35,1.05][skill],points:[]}
- if(skill===0){a.vx=3.85*Math.cos(angle);a.vy=3.85*Math.sin(angle);cool=.26}
+ targeting=false;spent=true;storyOutcome='使用済み'
+ burst={start:age,x,y,angle,hits:0,next:0,life:[.48,.76,1.10,.43,1.58,1.40,2.35,1.10][skill],points:[]}
+ if(skill===0){a.vx=4.1*Math.cos(angle);a.vy=4.1*Math.sin(angle);cool=.26}
  if(skill===5)for(const side of [-1,1])burst.points.push({x:a.x,y:a.y,angle:angle+side*.73,side})
  skillUI()
 }
 function deal(n){
  const b=actors[1]
- burst.hits++;b.h-=n
+ burst.hits++;storyOutcome="命中 ×"+burst.hits;b.h-=n
  notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
  for(let i=0;i<14;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*360-180,vy:Math.random()*360-180,c:blue,life:.22})
 }
 function counter(){
  if(skill!==2||!burst||burst.hits)return false
- deal(19)
+ deal(29)
  return true
 }
 function playerArt(dt,a,b){
  const m=burst
  if(!m)return
  const t=age-m.start
- if(t>m.life){burst=null;return}
+ if(t>m.life){if(!m.hits)storyOutcome=skill===2?"防御終了":"ミス";burst=null;return}
  const dist=(x,y)=>Math.hypot(b.x-x,b.y-y)
- if(skill===0&&!m.hits&&dist(a.x,a.y)<.36){
-  deal(14);if(!move||move.rest){aim(b,a,-3.6);b.coast=.35}
+ if(skill===0&&!m.hits&&dist(a.x,a.y)<.38){
+  deal(26);if(!move||move.rest){aim(b,a,-4.4);b.coast=.35}
  }
- if(skill===1&&t>=.46&&t<.59&&!m.hits&&dist(m.x,m.y)<.32)deal(22)
- if(skill===3&&t<.16&&!m.hits&&Math.min(Math.abs(b.x-m.x),Math.abs(b.y-m.y))<.14){
-  deal(13);a.h=Math.min(100,a.h+6)
+ if(skill===1&&t>=.46&&t<.59&&!m.hits&&dist(m.x,m.y)<.35)deal(34)
+ if(skill===3&&t<.16&&!m.hits&&Math.min(Math.abs(b.x-m.x),Math.abs(b.y-m.y))<.155){
+  deal(26);a.h=Math.min(100,a.h+10)
  }
  if(skill===4){
-  if(dist(m.x,m.y)<.64&&(!move||move.rest)){b.vx+=(m.x-b.x)*dt*12;b.vy+=(m.y-b.y)*dt*12}
-  if(t>=m.next&&dist(m.x,m.y)<.36){deal(5);m.next=t+.41}
+  if(dist(m.x,m.y)<.64&&(!move||move.rest)){b.vx+=(m.x-b.x)*dt*15;b.vy+=(m.y-b.y)*dt*15}
+  if(m.hits<4&&t>=m.next&&dist(m.x,m.y)<.38){deal(10);m.next=t+.38}
  }
  if(skill===5)for(const q of m.points){
   if(q.dead)continue
   q.angle-=q.side*2.25*dt
   q.x+=Math.cos(q.angle)*1.7*dt;q.y+=Math.sin(q.angle)*1.7*dt
-  if(dist(q.x,q.y)<.21){deal(10);q.dead=true}
+  if(dist(q.x,q.y)<.225){deal(17);q.dead=true}
   if(Math.hypot(q.x,q.y)>1)q.dead=true
  }
  if(skill===6){
   if(t<1.55)m.points.push({x:a.x,y:a.y,t})
   m.points=m.points.filter(q=>t-q.t<.8)
-  if(t>=m.next&&m.points.some(q=>dist(q.x,q.y)<.19)){deal(6);m.next=t+.45}
+  if(m.hits<4&&t>=m.next&&m.points.some(q=>dist(q.x,q.y)<.21)){deal(11);m.next=t+.45}
  }
  if(skill===7){
   if(t<.74){
@@ -775,7 +914,7 @@ function playerArt(dt,a,b){
    for(const q of m.points){
     q.x=m.x+Math.cos(q.d+t)*range;q.y=m.y+Math.sin(q.d+t)*range
    }
-  }else if(!m.hits&&t<.8&&dist(m.x,m.y)<.275)deal(27)
+  }else if(!m.hits&&t<.8&&dist(m.x,m.y)<.32)deal(44)
  }
 }
 function drawBurst(){
@@ -789,13 +928,13 @@ function drawBurst(){
  const t=age-m.start
  g.globalAlpha=Math.min(1,Math.max(0,(m.life-t)*6))
  if(skill===0)ring(a.x,a.y,.2,.05)
- if(skill===1){ring(m.x,m.y,t<.46?.08+.24*t/.46:.32,t<.46?.018:0,'#ff974a');if(t>.46)ring(m.x,m.y,.2,0,'#ffe49b')}
+ if(skill===1){ring(m.x,m.y,t<.46?.08+.27*t/.46:.35,t<.46?.018:0,'#ff974a');if(t>.46)ring(m.x,m.y,.2,0,'#ffe49b')}
  if(skill===2)ring(a.x,a.y,.24,m.hits?.065:.032)
  if(skill===3){g.fillStyle=blue;g.fillRect(m.x-.035,-1,.07,2);g.fillRect(-1,m.y-.035,2,.07)}
  if(skill===4){g.translate(m.x,m.y);for(let i=0;i<4;i++)circle(g,.36,blue,.028,t*7+i*pi/2,t*7+i*pi/2+1)}
  if(skill===5||skill===7)for(const q of m.points)if(!q.dead)ring(q.x,q.y,.062,0)
  if(skill===6)for(let i=0;i<m.points.length;i+=3){const q=m.points[i];ring(q.x,q.y,.08,0,'#ff944fa0')}
- if(skill===7&&t>=.74)ring(m.x,m.y,.275,.12)
+ if(skill===7&&t>=.74)ring(m.x,m.y,.32,.12)
  g.restore()
 }
 function price(j,k){return {R:60,SR:150,SSR:350}[rank[k]]+20*(levelOf(j,k)-1)}
@@ -812,7 +951,7 @@ function sell(j,k){
  dlg.close();selling=false;show(1,true)
 }
 function help(){
- dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。</p><small>闘技場では40連勝を目指せます。10連勝ごとに初到達報酬、敗北すると連勝数がリセットされます。<br>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
+ dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。スキルガチャで追加技を入手すると、継承技と別に1試合1回発動できます。</p><small>闘技場では40戦制覇を目指せます。10勝ごとに初到達報酬、20勝・30勝でセーブポイント解放。敗北時は最後のセーブポイントから再挑戦。<br>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
  dlg.showModal()
 }
 // Only the rotor telegraphs an attack. Projectiles exist only during active frames.
@@ -880,7 +1019,7 @@ function enemyTurn(dt,a,b){
  const toward=()=>Math.atan2(a.y-b.y,a.x-b.x)
  function hit(n=m.damage,max=1){
   if(m.hits>=max||t<m.lock)return
-  m.lock=t+.32;m.hits++;if(counter())return;a.h-=n
+  m.lock=t+.32;m.hits++;if(counter())return;n=protectDamage(n);a.h-=n
   notes.push({x:a.x,y:a.y,life:.66,damage:n})
   tip.textContent=m.name+'　−'+n
  }
@@ -1062,11 +1201,11 @@ function arenaRewardsUI(n){
 }
 function arenaSummary(){
  const n=arenaRound(),[name,b,rating,pat]=arenaFoe(),done=data.arenaCurrent>=40
- const track=Array.from({length:40},(_,i)=>'<span class="'+(i<data.arenaCurrent?'done ':i===data.arenaCurrent?'now ':'')+((i+1)%10===0?'milestone':'')+'">'+(i+1)+'</span>').join('')
- panel.innerHTML='<section><h1>闘技場</h1><p>40連勝への挑戦。勝つたびに相手が強くなる。</p><div class="arenaRecord"><div><b>'+data.arenaCurrent+' / 40</b><small>現在の連勝</small></div><div><b>'+data.arenaBest+'</b><small>最高連勝記録</small></div></div><div class="arenaTrack" aria-label="連勝進捗">'+track+'</div>'+
- (done?'<h2 class="arenaTitle">40連勝 完全制覇</h2><p>最終王・零界を撃破！ 最高記録は保存されています。</p><button class="primary" onclick="resetArena()">最初から再挑戦</button>':
+ const track=Array.from({length:40},(_,i)=>'<span class="'+(i<data.arenaCurrent?'done ':i===data.arenaCurrent?'now ':'')+((i+1)%10===0?'milestone ':'')+([20,30].includes(i+1)?'checkpoint':'')+'"'+([20,30].includes(i+1)?' title="セーブポイント"':'')+'>'+(i+1)+'</span>').join('')
+ panel.innerHTML='<section><h1>闘技場</h1><p>40戦制覇への挑戦。勝つたびに相手が強くなる。</p><div class="arenaRecord"><div><b>'+data.arenaCurrent+' / 40</b><small>現在の到達</small></div><div><b>'+data.arenaBest+'</b><small>最高到達記録</small></div></div><div class="arenaTrack" aria-label="闘技場進捗">'+track+'</div><p class="arenaSave">'+(arenaCheckpoint()?'セーブポイント：'+arenaCheckpoint()+'戦突破済み':'セーブポイント：20戦・30戦突破で解放')+'</p>'+
+ (done?'<h2 class="arenaTitle">40戦 完全制覇</h2><p>最終王・零界を撃破！ 最高記録は保存されています。</p><button class="primary" onclick="resetArena()">最初から再挑戦</button>':
  '<section class="enemy"><div id="model"></div><div><em>第 '+n+' 戦　'+arenaPhase(n)+'</em><h2>'+name+'</h2><small>戦力 '+rating+'　/　自分 '+overall(data.build)+'</small>'+(pat>=0?'<p class="moveInfo">'+arts[pat].map(v=>v[0]).join(' ／ ')+'</p>':'<p>通常戦</p>')+'</div></section><div class="arenaReward">'+arenaRewardsUI(n)+'</div><button class="primary" onclick="chooseArena()">'+(data.arenaCurrent?'挑戦を続ける':'第1戦に挑戦')+'</button>')+
- '<div class="rule"><h3>ルール</h3>敗北で連勝は0に戻る。最高記録と獲得報酬は残ります。試合ごとに体力全回復。途中でカスタムやガチャに移動しても連勝は維持されます。10・20・30・40連勝の初到達で追加報酬。'+(data.arenaCurrent>0&&data.arenaCurrent<40?'<button class="textBtn" onclick="resetArena()">連勝をリセット</button>':'')+'</div></section>'
+ '<div class="rule"><h3>ルール</h3>20戦・30戦の勝利でセーブポイント解放。敗北時は解放済みの地点（第21戦または第31戦）から再挑戦。未解放なら第1戦から。最高記録と獲得報酬は残ります。試合ごとに体力全回復。途中でカスタムやガチャに移動しても進行は維持されます。10・20・30・40戦の初突破で追加報酬。'+(data.arenaCurrent>0&&data.arenaCurrent<40?'<button class="textBtn" onclick="resetArena()">最初からやり直す</button>':'')+'</div></section>'
  if(!done)$('#model').append(topArt(b))
 }
 function applyArenaResult(win){
@@ -1074,7 +1213,7 @@ function applyArenaResult(win){
  const bonus=win&&n>oldBest?arenaBonus(n):null
  const coins=win?reward.coins+(bonus?.coins||0):30
  const chips=win?reward.chips+(bonus?.chips||0):0
- data.arenaCurrent=win?n:0
+ data.arenaCurrent=win?n:arenaCheckpoint()
  data.arenaBest=Math.max(oldBest,data.arenaCurrent)
  data.money+=coins;data.chips+=chips
  return {n,coins,chips,bonus,oldBest}
@@ -1084,7 +1223,7 @@ function finishArena(win){
  save()
  for(let k of nav.children)k.disabled=false
  const clear=win&&n===40
- dlg.innerHTML='<h1>'+(clear?'ARENA MASTER':win?'VICTORY':'DEFEAT')+'</h1><h2>'+(clear?'40連勝 完全制覇！':win?n+'連勝達成！':'第'+n+'戦で敗北')+'</h2><p>最高記録 '+data.arenaBest+'連勝'+(win&&n>oldBest?'　NEW BEST':'')+'</p><p>獲得 '+coins+' C　'+(chips?'強化チップ ＋'+chips:'')+'</p>'+(bonus?'<p class="unique">初到達ボーナス ＋'+bonus.coins+' C / チップ '+bonus.chips+'</p>':'')+(!win?'<p>連勝は0に戻りました。獲得した報酬はそのままです。</p>':'')+
+ dlg.innerHTML='<h1>'+(clear?'ARENA MASTER':win?'VICTORY':'DEFEAT')+'</h1><h2>'+(clear?'40戦 完全制覇！':win?'第'+n+'戦 突破！':'第'+n+'戦で敗北')+'</h2><p>最高記録 '+data.arenaBest+'戦突破'+(win&&n>oldBest?'　NEW BEST':'')+'</p><p>獲得 '+coins+' C　'+(chips?'強化チップ ＋'+chips:'')+'</p>'+(bonus?'<p class="unique">初到達ボーナス ＋'+bonus.coins+' C / チップ '+bonus.chips+'</p>':'')+(win&&[20,30].includes(n)?'<p class="arenaSave">セーブポイント解放！ 以降は第'+(n+1)+'戦から再挑戦できます。</p>':!win?'<p>'+(arenaCheckpoint()?'セーブポイントに戻りました。第'+(arenaCheckpoint()+1)+'戦から再挑戦できます。':'第1戦から再挑戦です。')+' 獲得した報酬はそのままです。</p>':'')+
  '<button class="primary" onclick="dlg.close();show(4)">'+(clear?'記録を見る':win?'次の挑戦へ':'闘技場へ戻る')+'</button><div class="row"><button class="sub" onclick="dlg.close();show(1)">カスタム</button><button class="sub" onclick="dlg.close();show(2)">ガチャ</button></div>'
  if(clear)show(4);else ready()
  dlg.showModal()
@@ -1140,7 +1279,7 @@ const tier=types[data.tier],challenger=arenaMode?arenaFoe():null
 if(regular)rival=tier[1]
 else if(arenaMode)rival=challenger[1]
 pattern=arenaMode?challenger[3]:regular?tier[3]:stage
-targeting=false;skill=currentSkill();spent=false;burst=null;skillUI()
+targeting=false;skill=currentSkill();spent=false;burst=null;storyOutcome='';extraId=data.extraChoice;extraUsed=false;extraTargeting=false;extraEffect=null;extraOutcome='';skillUI();extraUI()
 $('#guide').hidden=false
 const level=arenaMode?challenger[2]:regular?tier[2]:foes[stage][2]
 actors=[data.build,rival].map((b,i)=>{
@@ -1153,7 +1292,7 @@ start.textContent=arenaMode?'第'+arenaRound()+'戦 開始':'バトル開始';st
 $('.side:last-child small').textContent=arenaMode?'闘技場 '+arenaRound()+'/40':regular?(data.tier?tier[0]+' ＋'+tier[4]+' C':'CPU'):'STAGE 0'+(stage+1)
 $('.side:last-child small').textContent+='  ·  '+level
 $('#rewards').hidden=!regular&&!arenaMode
-$('#rewards').innerHTML=arenaMode?'<div class="arenaReward">'+data.arenaCurrent+'連勝中　｜　最高 '+data.arenaBest+'　｜　'+arenaRewardsUI(arenaRound())+'</div>':regular?cpuMeter():''
+$('#rewards').innerHTML=arenaMode?'<div class="arenaReward">'+data.arenaCurrent+'戦突破　｜　最高 '+data.arenaBest+'　｜　'+arenaRewardsUI(arenaRound())+'</div>':regular?cpuMeter():''
 tip.textContent=arenaMode?challenger[0]+'　｜　'+(pattern>=0?'相手の動きを見切ろう':'電撃壁に注意'):regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
 $('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':''
 resize()
@@ -1247,7 +1386,7 @@ function arena(t){
  drawMove()
  const size=running?Math.min(R*.19,S*.36):Math.min(R*.247,S*.417)
  for(const p of actors)drawRotor(p,size,t)
-drawBurst()
+drawBurst();drawExtra()
 for(let h of notes){g.save();g.font='italic 900 23px Arial';g.textAlign='center';g.shadowBlur=5;g.shadowColor='black';g.fillStyle=h.player?blue:'#ffdc63';g.fillText('−'+(h.damage||shockDamage),X+h.x*R,Y+h.y*S+(h.y<0?1:-1)*(size+12+30*(.66-h.life)));g.restore()}
 for(let f of fx){g.fillStyle=f.c;g.fillRect(f.x,f.y,4,4)}
 }
@@ -1378,6 +1517,8 @@ function validateSave(raw){
  }
  if(raw.choice!==undefined){ok(whole(raw.choice,-1,7));result.choice=raw.choice}
  if(raw.sens!==undefined){ok(whole(raw.sens,50,180));result.sens=raw.sens}
+ if(raw.extraOwned!==undefined){ok(Array.isArray(raw.extraOwned)&&raw.extraOwned.every(validExtra));result.extraOwned=[...new Set(raw.extraOwned)]}
+ if(raw.extraChoice!==undefined){ok(raw.extraChoice===-1||result.extraOwned?.includes(raw.extraChoice));result.extraChoice=raw.extraChoice}
  for(const key of ['levels','inherited']){
   if(raw[key]===undefined)continue
   ok(Array.isArray(raw[key])&&raw[key].length===3)
@@ -1427,7 +1568,7 @@ importFile.onchange=async()=>{
 function tiltDrive(p,dt){
  if(!gyro.on||performance.now()-gyro.last>500)return
  if(Math.hypot(gyro.x,gyro.y)<.05){gyro.hold=false;return}
- if(!gyro.hold&&!targeting&&cool<=0&&Math.hypot(p.vx,p.vy)<1.9*p.pace){
+ if(!gyro.hold&&!targeting&&!extraTargeting&&cool<=0&&Math.hypot(p.vx,p.vy)<1.9*p.pace){
   p.vx+=gyro.x*4.9*dt*p.pace;p.vy+=gyro.y*4.9*dt*p.pace
  }
 }
@@ -1450,6 +1591,7 @@ pad.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>steer(...[[-1,0],[0,
 C.onpointerdown=e=>{
  if(!running)return
  const rect=C.getBoundingClientRect(),p=actors[0],x=(e.clientX-rect.left-X)/R,y=(e.clientY-rect.top-Y)/S
+ if(extraTargeting){if(Math.hypot(x,y)<=1)launchExtra(x,y);return}
  if(targeting){if(Math.hypot(x,y)<=1)launch(x,y);return}
  steer(x-p.x,y-p.y)
 }
@@ -1474,7 +1616,7 @@ start.onclick=()=>{
  gyro.hold=false;running=true;age=cool=elapsed=0;strike=inArena()?1.8-.65*arenaPressure():stage<0?2.4:1.8;start.hidden=true;pad.hidden=false;C.style.touchAction='none'
  let [a,b]=actors
  aim(a,b,.6);aim(b,a,1.05)
- $('#guide').hidden=true;data.played=true;skillUI()
+ $('#guide').hidden=true;data.played=true;skillUI();extraUI()
  tip.textContent=pattern>=0?'相手の構えを見て、技の後に反撃':'タップで加速　｜　滑りすぎる前に「停止」'
  for(let k of nav.children)k.disabled=true
 }
@@ -1482,8 +1624,8 @@ function step(dt){
  age+=dt;cool=Math.max(0,cool-dt)
  pad.style.setProperty('--fill',100*(1-cool*actors[0].pace/.26)+'%')
  let [a,b]=actors
- skillUI()
- playerArt(dt,a,b);if(b.h<=0){finish(true);return}
+ skillUI();extraUI()
+ playerArt(dt,a,b);extraArt(dt,a,b);if(b.h<=0){finish(true);return}
  enemyTurn(dt,a,b)
  if(a.h<=0||b.h<=0){finish(a.h>b.h);return}
  for(let p of actors){
@@ -1524,7 +1666,8 @@ function step(dt){
  if(v>0){
  const impact=Math.max(0,k*(q.vx*n+q.vy*m))
  if(p===a&&!move?.rest&&counter())continue
- p.h-=(move?.rest?(p===a?0:1.35):1)*(3.3+impact*(q===a?(stage===-1?4:3.1):(stage===-1?1.7:2.1)))*q.a/p.d
+ const damage=(move?.rest?(p===a?0:1.35):1)*(3.3+impact*(q===a?(stage===-1?4:3.1):(stage===-1?1.7:2.1)))*q.a/p.d
+ p.h-=p===a?protectDamage(damage):damage
  }
  }
  if(v>0){
@@ -1584,7 +1727,7 @@ function customize(){
  const b=data.build,vals=power(b,true)
  panel.innerHTML='<section class="workshop"><div class="overview"><div id="model"></div><div class="info"><h1>'+names[0][b[0]]+'</h1><small>戦力 '+overall(b)+'</small>'+numbers(vals)+'</div></div>'+
  '<div class="slots">'+b.map((k,j)=>'<button class="'+(j===slot?'selected':'')+'" onclick="slot='+j+';show(1,true)"><small>'+labels[j]+'　'+levelText(levelOf(j,k),k)+'</small>'+names[j][k]+'<small class="source '+(exclusive(k)?'unique':'')+'">'+origin(k)+'</small></button>').join('')+'</div>'+
- (selling?'':training(slot,b[slot]))+skillMenu()+'<div class="row between"><h2>'+labels[slot]+'パーツ</h2><small>レア順　'+data.owned[slot].length+' / '+collectibleCount+'</small><button class="sub sell" onclick="selling=!selling;show(1,true)">'+(selling?'売却を終了':'パーツ売却')+'</button></div>'+(selling?'<p>手放すパーツを選択。装着中のものは売れません。</p>':'')+
+ (selling?'':training(slot,b[slot]))+skillMenu()+extraMenu()+'<div class="row between"><h2>'+labels[slot]+'パーツ</h2><small>レア順　'+data.owned[slot].length+' / '+collectibleCount+'</small><button class="sub sell" onclick="selling=!selling;show(1,true)">'+(selling?'売却を終了':'パーツ売却')+'</button></div>'+(selling?'<p>手放すパーツを選択。装着中のものは売れません。</p>':'')+
  '<div id="list"></div><p>パーツを選んで装着。機動が高いほど素早く動けて、次の操作までの時間が短くなります。</p>'+
  '<button class="primary" onclick="show(inArena()?4:0)">'+(inArena()?'闘技場へ':stage>=0?'ステージ '+(stage+1)+' へ':'CPU戦へ')+'</button></section>'
  $('#model').append(topArt(b))
@@ -1615,8 +1758,17 @@ function look(delta){
  $('#sampleParts').textContent='中 '+names[1][k]+'　 /　下 '+names[2][k]
  $('#sampleCount').textContent=String(k+1).padStart(2,'0')+' / '+gachaCount
 }
+let gachaMode=0
+function gachaTabs(){
+ return '<div class="gachaTabs"><button class="'+(gachaMode===0?'active':'')+'" onclick="gachaMode=0;show(2)">パーツガチャ</button><button class="'+(gachaMode===1?'active':'')+'" onclick="openSkillGacha()">スキルガチャ</button></div>'
+}
+function openSkillGacha(){if(running)return;gachaMode=1;show(2)}
+function skillGacha(){
+ panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>スキルガチャ</h1><small>所持 '+data.extraOwned.length+' / '+extraSkills.length+'</small></div><div class="extraArt" style="--tone:#f1c37d">✦</div><h2>スキルモジュール</h2><p>どのコマにも1つ装備可能。ストーリー継承技とは別枠で1試合に1度使えます。</p><div class="rates"><span>R　65%</span><span>SR　28%</span><span>SSR　7%</span></div><button class="primary" '+(data.money<extraPrice?'disabled':'')+' onclick="pullExtra()">1回引く　Ⓒ 2,000</button><p>重複時は500コイン還元。入手済みのスキルを自由に付け替えられます。</p><button class="textBtn" onclick="show(1)">装備を変更</button><div class="skillPool">'+extraSkills.map((v,i)=>'<div class="skillCard"><h3><span class="grade" style="--tone:'+extraTone(i)+'">'+v.grade+'</span>　'+v.name+(data.extraOwned.includes(i)?'　<small class="equipped">所持</small>':'')+'</h3><p>'+v.desc+'</p></div>').reverse().join('')+'</div></div>'
+}
 function gacha(){
- panel.innerHTML='<div class="gacha"><div class="row between"><h1>パーツガチャ</h1><small>所持 '+data.owned.flat().filter(k=>!exclusive(k)).length+' / '+gachaCount*3+'</small></div>'+
+ if(gachaMode===1){skillGacha();return}
+ panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>パーツガチャ</h1><small>所持 '+data.owned.flat().filter(k=>!exclusive(k)).length+' / '+gachaCount*3+'</small></div>'+
  '<div class="showcase"><div class="row between"><small>組み合わせ例</small><small id="sampleCount"></small></div><div class="showrow"><button class="cycle" aria-label="前のコマ" onclick="look(-1)">‹</button><div id="example"></div><button class="cycle" aria-label="次のコマ" onclick="look(1)">›</button></div><h2 id="sampleName"></h2><small id="sampleParts"></small></div>'+
  '<div class="rates"><span>R　65%</span><span>SR　30%</span><span>SSR　5%</span></div>'+
  '<div class="draws"><button class="sub" '+(data.money<100?'disabled':'')+' onclick="pull()">1回引く <span><i class="coin">C</i>100</span></button><button class="primary ten" '+(data.money<1000?'disabled':'')+' onclick="pull(10)">10連を引く <span><i class="coin">C</i>1,000</span></button></div>'+
@@ -1625,7 +1777,25 @@ function gacha(){
  '<button class="textBtn" onclick="choose(-1)">CPU戦でコインを獲得</button></div>'
  look(0)
 }
-let batch=[],timer=0
+let batch=[],timer=0,extraResult=null
+function pullExtra(){
+ if(running||timer||gachaMode!==1)return
+ extraResult=rollExtra()
+ if(!extraResult)return
+ show(2)
+ if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0
+ if(extraResult.duplicate){revealExtra();return}
+ dlg.innerHTML='<div class="charge"></div><h2>新しいスキルを検出</h2><button class="textBtn" onclick="revealExtra()">スキップ</button>'
+ timer=setTimeout(revealExtra,900)
+}
+function revealExtra(){
+ clearTimeout(timer);timer=0
+ if(!extraResult)return
+ const {id,duplicate}=extraResult,v=extraSkills[id]
+ dlg.innerHTML='<h2>スキル獲得</h2><div class="extraArt" style="--tone:'+extraTone(id)+'">✦</div><h3><span class="grade" style="--tone:'+extraTone(id)+'">'+v.grade+'</span>　'+v.name+'</h3><p class="unique">'+(duplicate?'所持済み　＋500コイン':'NEW')+'</p><p>'+v.desc+'</p><button class="primary" onclick="dlg.close();equipExtra('+id+')">このスキルを装備</button><div class="row"><button class="sub" onclick="dlg.close()">閉じる</button><button class="sub" '+(data.money<extraPrice?'disabled':'')+' onclick="pullExtra()">もう1回　Ⓒ 2,000</button></div>'
+}
+
 function pull(count=1){
  if(timer||data.money<count*100)return
  data.money-=100*count
