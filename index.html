@@ -651,6 +651,7 @@ function changeReason(before,after){
   const gained=next.owned.some((list,j)=>list.some(k=>!old.owned[j]?.includes(k)&&(rank[k]!=='R'||k>=gachaCount)))
   if(gained)return 'レア・限定パーツ獲得'
   if(next.extraOwned?.some(id=>!old.extraOwned?.includes(id)))return 'スキル獲得'
+  if(['extraLevels','storySkillLevels'].some(key=>Object.entries(next[key]||{}).some(([id,lv])=>lv>(old[key]?.[id]||1))))return 'スキル強化'
   if(next.owned.some((list,j)=>old.owned[j]?.some(k=>!list.includes(k))))return 'パーツ売却後'
   if((next.cleared||0)>(old.cleared||0))return 'ストーリー進行'
   if((next.arenaBest||0)>(old.arenaBest||0)&&[20,30,40].includes(next.arenaBest))return '闘技場到達'
@@ -837,6 +838,66 @@ const extraTone=id=>({R:'#b2c3cf',SR:'#beb2ff',SSR:'#f1c37d'}[extraSkills[id].gr
 const validExtra=id=>Number.isInteger(id)&&id>=0&&id<extraSkills.length
 data.extraOwned=Array.isArray(data.extraOwned)?[...new Set(data.extraOwned.filter(validExtra))]:[]
 data.extraChoice=data.extraOwned.includes(data.extraChoice)?data.extraChoice:-1
+const skillCap=20
+const validStorySkill=id=>Number.isInteger(id)&&id>=0&&id<moves.length
+function cleanSkillLevels(raw,valid){
+ const result={}
+ if(raw&&typeof raw==='object'&&!Array.isArray(raw))for(const [key,lv] of Object.entries(raw)){
+  if(/^\d+$/.test(key)&&valid(+key)&&Number.isInteger(lv)&&lv>0)result[+key]=Math.min(skillCap,lv)
+ }
+ return result
+}
+data.extraLevels=cleanSkillLevels(data.extraLevels,id=>validExtra(id)&&data.extraOwned.includes(id))
+data.storySkillLevels=cleanSkillLevels(data.storySkillLevels,validStorySkill)
+for(const id of data.extraOwned)data.extraLevels[id]??=1
+const moduleLevel=id=>data.extraLevels[id]||1
+const inheritedLevel=id=>data.storySkillLevels[id]||1
+const skillFactor=lv=>1+.30*(lv-1)/19
+const skillScaled=(n,lv)=>Math.round(n*skillFactor(lv)*10)/10
+const skillLevelText=lv=>'Lv.'+lv+(lv===skillCap?' MAX':' / 20')
+const skillDelta=(before,after)=>before===0?'NEW　Lv.1':before===after?'Lv.20 MAX':'Lv.'+before+' → '+after+(after===20?' MAX':'')
+function moduleEffect(id,lv=moduleLevel(id)){
+ const v=extraSkills[id],f=skillFactor(lv)
+ if(v.damage)return '命中 '+skillScaled(v.damage,lv)+'ダメージ'
+ if(v.heal)return '体力 '+skillScaled(v.heal,lv)+'回復'
+ if(v.kind==='guard')return '被ダメージ '+Math.round((.5+.2*(lv-1)/19)*100)+'%軽減'
+ if(v.kind==='dash')return '急加速速度 '+Math.round(f*1000)/10+'%'
+ if(v.kind==='slow')return '持続 '+(Math.round(1.5*f*100)/100)+'秒'
+ return ''
+}
+function moduleDesc(id,lv=moduleLevel(id)){
+ const v=extraSkills[id]
+ if(v.damage)return v.desc.replace(v.damage+'ダメージ',skillScaled(v.damage,lv)+'ダメージ')
+ if(v.heal)return v.desc.replace(v.heal+'回復',skillScaled(v.heal,lv)+'回復')
+ if(v.kind==='guard')return v.desc.replace('半減',Math.round((.5+.2*(lv-1)/19)*100)+'%軽減')
+ if(v.kind==='slow')return v.desc.replace('1.5秒',Math.round(1.5*skillFactor(lv)*100)/100+'秒')
+ if(v.kind==='dash')return v.desc+' 加速速度 '+Math.round(skillFactor(lv)*1000)/10+'%。'
+ return v.desc
+}
+const storyDmg=[26,34,29,26,10,17,11,44,38,25,43,38,11,25,13,61]
+const storyHits=[1,1,1,1,4,2,4,1,1,2,1,1,5,2,5,1]
+function inheritedEffect(id,lv=inheritedLevel(id)){
+ const per=skillScaled(storyDmg[id],lv),hits=storyHits[id]
+ return (hits>1?'1ヒット '+per+' × 最大'+hits+'回（'+Math.round(per*hits*10)/10+'ダメージ）':per+'ダメージ')+([3,11].includes(id)?' ＋体力 '+skillScaled(id===3?10:16,lv)+'回復':'')
+}
+function skillCost(kind,id,lv){
+ const base=kind==='extra'?({R:1,SR:2,SSR:3}[extraSkills[id].grade]):id<8?3:4
+ return base+Math.floor((lv-1)/4)
+}
+function trainSkill(kind,id){
+ if(running||ending||saveLocked||page!==1||selling)return
+ const extra=kind==='extra'
+ if(extra?(!validExtra(id)||!data.extraOwned.includes(id)):(!validStorySkill(id)||!available().includes(id)))return
+ const lv=extra?moduleLevel(id):inheritedLevel(id),price=skillCost(kind,id,lv)
+ if(lv>=skillCap||data.chips<price)return
+ data.chips-=price;(extra?data.extraLevels:data.storySkillLevels)[id]=lv+1
+ show(1,true)
+}
+function skillTrainUI(kind,id){
+ const extra=kind==='extra',lv=extra?moduleLevel(id):inheritedLevel(id),price=skillCost(kind,id,lv)
+ const effect=extra?moduleEffect:inheritedEffect
+ return '<div class="training"><div><b>'+skillLevelText(lv)+'</b><br><small>'+effect(id,lv)+(lv<skillCap?' → '+effect(id,lv+1):'')+'</small></div><button class="sub" '+(lv>=skillCap||data.chips<price?'disabled':'')+' onclick="trainSkill(\''+kind+'\','+id+')">'+(lv>=skillCap?'強化完了':'強化 −'+price+'枚')+'</button></div><small>強化チップ '+data.chips+'枚</small>'
+}
 function rollExtra(roll=Math.random(),pick=Math.random()){
  if(data.money<extraPrice)return null
  const grade=roll<.07?'SSR':roll<.35?'SR':'R'
@@ -844,9 +905,11 @@ function rollExtra(roll=Math.random(),pick=Math.random()){
  const id=pool[Math.min(pool.length-1,Math.floor(pick*pool.length))]
  const duplicate=data.extraOwned.includes(id)
  data.money-=extraPrice
+ const before=duplicate?moduleLevel(id):0,after=Math.min(skillCap,before+1)
  if(duplicate)data.money+=extraRefund
  else{data.extraOwned.push(id);if(data.extraChoice===-1)data.extraChoice=id}
- return {id,duplicate}
+ data.extraLevels[id]=after
+ return {id,duplicate,before,after}
 }
 function rollExtraBatch(count=1){
  if(!Number.isInteger(count)||count<1||count>maxExtraDraw())return []
@@ -859,7 +922,7 @@ function equipExtra(id){
 function extraMenu(){
  const id=data.extraChoice,owned=[...data.extraOwned].sort((a,b)=>b-a)
  return '<section class="skillLoadout"><h3>追加スキル　<small>ガチャ産 / 1試合1回</small></h3>'+
- (owned.length?'<div class="row"><select aria-label="追加スキル" onchange="equipExtra(Number(this.value))"><option value="-1" '+(id===-1?'selected':'')+'>装備なし</option>'+owned.map(k=>'<option value="'+k+'" '+(k===id?'selected':'')+'>'+extraSkills[k].grade+'　'+extraSkills[k].name+'</option>').join('')+'</select><button class="sub" onclick="openSkillGacha()">スキルガチャ</button></div><p>'+(id>=0?extraSkills[id].desc:'装備するスキルを選択してください。')+'</p>':'<p>スキルモジュールを入手すると、継承技と別にもう1つ使えます。</p><button class="sub" onclick="openSkillGacha()">スキルガチャへ</button>')+'</section>'
+ (owned.length?'<div class="row"><select aria-label="追加スキル" onchange="equipExtra(Number(this.value))"><option value="-1" '+(id===-1?'selected':'')+'>装備なし</option>'+owned.map(k=>'<option value="'+k+'" '+(k===id?'selected':'')+'>'+extraSkills[k].grade+'　'+extraSkills[k].name+' Lv.'+moduleLevel(k)+'</option>').join('')+'</select><button class="sub" onclick="openSkillGacha()">スキルガチャ</button></div><p>'+(id>=0?moduleDesc(id):'装備するスキルを選択してください。')+'</p>'+(id>=0&&!selling?skillTrainUI('extra',id):''):'<p>スキルモジュールを入手すると、継承技と別にもう1つ使えます。</p><button class="sub" onclick="openSkillGacha()">スキルガチャへ</button>')+'</section>'
 }
 let extraId=-1,extraUsed=false,extraTargeting=false,extraEffect=null,extraOutcome=''
 function extraUI(){
@@ -869,7 +932,7 @@ function extraUI(){
  const v=extraSkills[extraId]
  el.disabled=extraUsed||age<2
  const state=extraTargeting?(v.kind==='rail'?'壁付近をタップ':'場内タップで発動'):extraUsed?(extraEffect?.phase==='aim'?'今！突進方向をタップ':extraEffect?.phase==='sweep'?'加速中':extraEffect?.phase==='strike'?'突進！':extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
- const text='追加 '+v.name+'　'+state
+ const text='追加 '+v.name+' Lv.'+moduleLevel(extraId)+'　'+state
  if(el.textContent!==text)el.textContent=text
 }
 function useExtra(){
@@ -885,9 +948,9 @@ function launchExtra(x,y){
  if(v.kind==='rail'&&Math.hypot(x,y)<.57){tip.textContent='外側の壁付近をタップ';return}
  const angle=Math.atan2(y-a.y,x-a.x)
  extraTargeting=false;extraUsed=true;extraOutcome='使用済み'
- const m=extraEffect={kind:v.kind,x,y,angle,start:age,life:v.life,hit:false,done:false}
- if(v.kind==='heal'){a.h=Math.min(100,a.h+v.heal);m.x=a.x;m.y=a.y;extraOutcome='回復済み';if(extraId===6)cool=0}
- if(v.kind==='dash'){a.vx=Math.cos(angle)*2.95;a.vy=Math.sin(angle)*2.95;a.braked=false;cool=.24;gyro.hold=true}
+ const lv=moduleLevel(extraId),m=extraEffect={kind:v.kind,x,y,angle,start:age,life:v.kind==='slow'?v.life*skillFactor(lv):v.life,lv,hit:false,done:false}
+ if(v.kind==='heal'){a.h=Math.min(100,a.h+skillScaled(v.heal,lv));m.x=a.x;m.y=a.y;extraOutcome='回復済み';if(extraId===6)cool=0}
+ if(v.kind==='dash'){a.vx=Math.cos(angle)*2.95*skillFactor(lv);a.vy=Math.sin(angle)*2.95*skillFactor(lv);a.braked=false;cool=.24;gyro.hold=true}
  if(v.kind==='bolt'){m.x=a.x;m.y=a.y}
  if(v.kind==='rail'){
   const wallAngle=Math.atan2(y,x),rad=wallRadius-.008,ax=Math.cos(wallAngle)*rad,ay=Math.sin(wallAngle)*rad
@@ -902,7 +965,7 @@ function launchExtra(x,y){
 }
 function extraDamage(n,b,m){
  if(m.hit)return
- m.hit=true;b.h-=n;extraOutcome='命中'
+ n=skillScaled(n,m.lv||1);m.hit=true;b.h-=n;extraOutcome='命中'
  notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
  for(let i=0;i<10;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*300-150,vy:Math.random()*300-150,c:extraTone(extraId),life:.24})
 }
@@ -979,7 +1042,7 @@ function updateRail(m,dt,a,b,v){
    if(!move||move.rest){b.vx=m.dx*3.15;b.vy=m.dy*3.15;b.coast=.38}
    const gap=Math.hypot(a.x-b.x,a.y-b.y)||1
    railRecover(m,a,(a.x-b.x)/gap*1.9,(a.y-b.y)/gap*1.9)
-   tip.textContent='レールストライク　20ダメージ！'
+   tip.textContent='レールストライク　'+skillScaled(v.damage,m.lv||1)+'ダメージ！'
    return
   }
   if(wall||age>=m.dashEnd){
@@ -996,7 +1059,7 @@ function updateRail(m,dt,a,b,v){
 }
 function protectDamage(n){
  const m=extraEffect
- if(n>0&&m?.kind==='guard'&&!m.hit&&age-m.start<=m.life){m.hit=true;extraOutcome='軽減成功';return n*.5}
+ if(n>0&&m?.kind==='guard'&&!m.hit&&age-m.start<=m.life){m.hit=true;extraOutcome='軽減成功';return n*(.5-.2*((m.lv||1)-1)/19)}
  return n
 }
 function extraArt(dt,a,b){
@@ -1087,6 +1150,7 @@ function separateDrops(){
  data.splitDrops=true
 }
 separateDrops()
+for(let j=0;j<3;j++)for(const k of data.owned[j])for(const id of skills(j,k))if(validStorySkill(id))data.storySkillLevels[id]??=1
 function available(){return [...new Set(data.build.flatMap((k,j)=>skills(j,k)))]}
 function currentSkill(){
  const ids=available()
@@ -1095,7 +1159,7 @@ function currentSkill(){
 function skillMenu(){
  const id=currentSkill()
  if(id<0)return '<p class="skillLine">STORY・闇落ち 表示の限定パーツを装着すると、継承技が使えます。</p>'
- return '<div class="skillLine"><label>ストーリー継承技　<select onchange="data.choice=Number(this.value);show(1,true)">'+available().map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+moves[i][0]+'</option>').join('')+'</select></label>　'+traits[id]+'</div>'
+ return '<div class="skillLine"><label>ストーリー継承技　<select onchange="data.choice=Number(this.value);show(1,true)">'+available().map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+moves[i][0]+' Lv.'+inheritedLevel(i)+'</option>').join('')+'</select></label>　'+traits[id]+'（Lv.1基準）'+(!selling?skillTrainUI('story',id):'')+'</div>'
 }
 let targeting=false,storyOutcome=''
 const skillKind=()=>skill%8
@@ -1107,7 +1171,7 @@ function skillUI(){
  if(el.hidden)return
  el.disabled=spent||age<2||railActive()
  const msg=targeting?'場内をタップ・再押しで取消':spent?(burst?.hits?'命中 ×'+burst.hits:burst?'発動中':storyOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':guided()?'狙う':'発動'
- const text='継承 '+moves[skill][0]+'　'+msg
+ const text='継承 '+moves[skill][0]+' Lv.'+inheritedLevel(skill)+'　'+msg
  if(el.textContent!==text)el.textContent=text
 }
 function useSkill(){
@@ -1120,14 +1184,14 @@ function launch(x,y){
  const a=actors[0],angle=Math.atan2(y-a.y,x-a.x)
  if((skillKind()===0||skillKind()===5)&&Math.hypot(x-a.x,y-a.y)<.04)return
  targeting=false;spent=true;storyOutcome='使用済み'
- burst={start:age,x,y,angle,hits:0,next:0,life:(darkSkill()?[.62,1.08,1.4,.55,1.88,1.55,2.85,1.2]:[.48,.76,1.10,.43,1.58,1.40,2.35,1.10])[skillKind()],points:[]}
+ burst={start:age,x,y,angle,hits:0,next:0,lv:inheritedLevel(skill),life:(darkSkill()?[.62,1.08,1.4,.55,1.88,1.55,2.85,1.2]:[.48,.76,1.10,.43,1.58,1.40,2.35,1.10])[skillKind()],points:[]}
  if(skillKind()===0){a.vx=(darkSkill()?5.3:4.1)*Math.cos(angle);a.vy=(darkSkill()?5.3:4.1)*Math.sin(angle);cool=.26}
  if(skillKind()===5)for(const side of [-1,1])burst.points.push({x:a.x,y:a.y,angle:angle+side*.73,side})
  skillUI()
 }
 function deal(n){
  const b=actors[1]
- burst.hits++;storyOutcome="命中 ×"+burst.hits;b.h-=n
+ n=skillScaled(n,burst.lv||1);burst.hits++;storyOutcome="命中 ×"+burst.hits;b.h-=n
  notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
  for(let i=0;i<14;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*360-180,vy:Math.random()*360-180,c:blue,life:.22})
 }
@@ -1152,7 +1216,7 @@ function playerArt(dt,a,b){
   }
  }
  if(skillKind()===3&&t<.16&&!m.hits&&Math.min(Math.abs(b.x-m.x),Math.abs(b.y-m.y))<(darkSkill()?.20:.155)){
-  deal(darkSkill()?38:26);a.h=Math.min(100,a.h+(darkSkill()?16:10))
+  deal(darkSkill()?38:26);a.h=Math.min(100,a.h+skillScaled(darkSkill()?16:10,m.lv||1))
  }
  if(skillKind()===4){
   if(dist(m.x,m.y)<(darkSkill()?.78:.64)&&(!move||move.rest)){b.vx+=(m.x-b.x)*dt*(darkSkill()?20:15);b.vy+=(m.y-b.y)*dt*(darkSkill()?20:15)}
@@ -1507,7 +1571,7 @@ function story(){
  const route=(from)=>'<div class="route '+(from?'darkRoute':'')+'">'+foes.slice(from,from+8).map((v,j)=>{const i=from+j;return '<button class="'+(i===selected?'chosen':'')+'" '+(i>data.cleared?'disabled':'')+' onclick="selected='+i+';story()">'+String(j+1).padStart(2,'0')+'<small>'+(i<data.cleared?'制覇':i===data.cleared?'挑戦':'未開放')+'</small></button>'}).join('')+'</div>'
  panel.innerHTML='<h1>ストーリー</h1><h3>通常編　'+Math.min(8,data.cleared)+' / 8</h3>'+route(0)+'<h3 style="color:#d79bf3">闇落ち編　'+Math.max(0,data.cleared-8)+' / 8</h3>'+(data.cleared<8?'<p>通常編の全ステージ制覇で解放</p>':'')+route(8)+
  '<section class="enemy '+(dark?'darkEnemy':'')+'"><div id="model"></div><div><em>'+stageLabel(selected)+'</em><h2>'+name+'</h2>'+line+'<p class="moveInfo">'+arts[pat].map(v=>v[0]).join(' ／ ')+'<br>'+hints[pat]+'</p></div></section>'+'<p>戦力　自分 '+overall(data.build)+'　／　相手 '+f+'</p>'+numbers(power(b,false,f))+
- '<p>勝利時に'+storyDropPercent(b[0])+'%の確率で限定パーツを1個獲得</p><p class="unique">継承技：'+moves[selected][0]+'　'+traits[selected]+'</p><div class="grid">'+b.map((k,j)=>'<div class="card"><small>'+label(j,k)+'</small>'+names[j][k]+'</div>').join('')+'</div><button class="primary" onclick="choose('+selected+')">対戦準備</button><p>再挑戦でも入手可能。重複でLv.＋1（上限40）と50コイン獲得。</p>'
+ '<p>勝利時に'+storyDropPercent(b[0])+'%の確率で限定パーツを1個獲得</p><p class="unique">継承技：'+moves[selected][0]+'　'+traits[selected]+'</p><div class="grid">'+b.map((k,j)=>'<div class="card"><small>'+label(j,k)+'</small>'+names[j][k]+'</div>').join('')+'</div><button class="primary" onclick="choose('+selected+')">対戦準備</button><p>再挑戦でも入手可能。パーツ重複でLv.＋1（上限40）と50コイン。継承技は同じボスのパーツを獲得するたび強化（上限20）。</p>'
  $('#model').append(topArt(b))
 }
 function aura(p,r,t,tilt){
@@ -1591,8 +1655,10 @@ if(Math.random()<storyDropPercent(rival[0])/100){
 let j=Math.floor(Math.random()*3),k=rival[j],dup=data.owned[j].includes(k)
 const previous=dup?levelOf(j,k):0
 if(dup){data.money+=50;data.levels[j][k]=Math.min(cap(k),previous+1)}else data.owned[j].push(k)
+const skillBefore=data.storySkillLevels[stage]||0
 inherit(j,k,stage)
-drop='<p class="unique">'+origin(k)+' 限定</p><div id=loot></div><strong style="color:'+tint(k)+'">'+labels[j]+'・'+rank[k]+'　'+names[j][k]+'</strong><p>'+(dup?(previous<cap(k)?'Lv.'+previous+' → '+levelOf(j,k)+'　＋50コイン':'Lv.40 MAX　＋50コイン'):'新パーツ獲得！')+'</p><p>継承技「'+moves[stage][0]+'」<br>'+traits[stage]+'</p><button class="textBtn" onclick="data.build['+j+']='+k+';data.choice='+stage+';dlg.close();show(1)">この技を装着</button>';art=topArt(rival,j);slot=j
+data.storySkillLevels[stage]=Math.min(skillCap,skillBefore+1)
+drop='<p class="unique">'+origin(k)+' 限定</p><div id=loot></div><strong style="color:'+tint(k)+'">'+labels[j]+'・'+rank[k]+'　'+names[j][k]+'</strong><p>'+(dup?(previous<cap(k)?'Lv.'+previous+' → '+levelOf(j,k)+'　＋50コイン':'Lv.40 MAX　＋50コイン'):'新パーツ獲得！')+'</p><p>継承技「'+moves[stage][0]+'」　'+skillDelta(skillBefore,data.storySkillLevels[stage])+'<br>'+inheritedEffect(stage)+'</p><button class="textBtn" onclick="data.build['+j+']='+k+';data.choice='+stage+';dlg.close();show(1)">この技を装着</button>';art=topArt(rival,j);slot=j
 }else drop='<p>今回はドロップなし</p>'
 }
 save()
@@ -1635,7 +1701,7 @@ $('.side:last-child small').textContent+='  ·  '+level
 $('#rewards').hidden=!regular&&!arenaMode
 $('#rewards').innerHTML=arenaMode?'<div class="arenaReward">'+data.arenaCurrent+'戦突破　｜　最高 '+data.arenaBest+'　｜　'+arenaRewardsUI(arenaRound())+'</div>':regular?cpuMeter():''
 tip.textContent=arenaMode?challenger[0]+'　｜　'+(pattern>=0?'相手の動きを見切ろう':'電撃壁に注意'):regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
-$('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':'通常壁に勢いよく当たると壁ジャンプ。'
+$('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」 Lv.'+inheritedLevel(skill)+'　'+inheritedEffect(skill):!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':'通常壁に勢いよく当たると壁ジャンプ。'
 resize()
 }
 function paintStadium(){
@@ -1884,6 +1950,15 @@ function validateSave(raw){
  if(raw.choice!==undefined){ok(whole(raw.choice,-1,15));result.choice=raw.choice}
  if(raw.sens!==undefined){ok(whole(raw.sens,50,180));result.sens=raw.sens}
  if(raw.extraOwned!==undefined){ok(Array.isArray(raw.extraOwned)&&raw.extraOwned.every(validExtra));result.extraOwned=[...new Set(raw.extraOwned)]}
+ for(const [key,valid] of [['extraLevels',id=>validExtra(id)&&result.extraOwned?.includes(id)],['storySkillLevels',validStorySkill]]){
+  if(raw[key]===undefined)continue
+  ok(shapeObject(raw[key]))
+  result[key]={}
+  for(const [id,lv] of Object.entries(raw[key])){
+   ok(/^\d+$/.test(id)&&valid(+id)&&whole(lv,1,20))
+   result[key][+id]=lv
+  }
+ }
  if(raw.extraChoice!==undefined){ok(raw.extraChoice===-1||result.extraOwned?.includes(raw.extraChoice));result.extraChoice=raw.extraChoice}
  for(const key of ['levels','inherited']){
   if(raw[key]===undefined)continue
@@ -1943,7 +2018,7 @@ function renderHistory(){
    caption.textContent='所持パーツ・スキルを見る'
    const contents=document.createElement('p')
    contents.style.whiteSpace='pre-line'
-   contents.textContent=v.owned.map((ids,j)=>labels[j]+'：'+ids.map(k=>names[j][k]+' ['+rank[k]+'] Lv.'+(v.levels?.[j]?.[k]||1)).join('、')).concat('スキル：'+(v.extraOwned||[]).map(id=>extraSkills[id].name).join('、')).join('\n')
+   contents.textContent=v.owned.map((ids,j)=>labels[j]+'：'+ids.map(k=>names[j][k]+' ['+rank[k]+'] Lv.'+(v.levels?.[j]?.[k]||1)).join('、')).concat('スキル：'+(v.extraOwned||[]).map(id=>extraSkills[id].name+' Lv.'+(v.extraLevels?.[id]||1)).join('、'),'継承技：'+Object.entries(v.storySkillLevels||{}).map(([id,lv])=>moves[id][0]+' Lv.'+lv).join('、')).join('\n')
    details.append(caption,contents)
    const button=document.createElement('button')
    button.className='sub';button.textContent='このデータを復元'
@@ -2208,7 +2283,7 @@ function extraDrawButtons(again=false){
  return '<div class="draws extraDraws"><button class="sub" '+(max<1?'disabled':'')+' onclick="pullExtra(1)">'+single+' <span><i class="coin">C</i>2,000</span></button><button class="primary" '+(max<2?'disabled':'')+' onclick="pullExtra(maxExtraDraw())">'+multi+' <span><i class="coin">C</i>'+((max>=2?max:10)*extraPrice).toLocaleString()+'</span></button></div>'
 }
 function skillGacha(){
- panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>スキルガチャ</h1><small>所持 '+data.extraOwned.length+' / '+extraSkills.length+'</small></div><div class="extraArt" style="--tone:#f1c37d">✦</div><h2>スキルモジュール</h2><p>どのコマにも1つ装備可能。ストーリー継承技とは別枠で1試合に1度使えます。</p><div class="rates"><span>R　65%</span><span>SR　28%</span><span>SSR　7%</span></div>'+extraDrawButtons()+'<p>1回2,000コイン。所持コインに応じて最大10連。重複時は500コイン還元。入手済みのスキルを自由に付け替えられます。</p><button class="textBtn" onclick="show(1)">装備を変更</button><div class="skillPool">'+extraSkills.map((v,i)=>'<div class="skillCard"><h3><span class="grade" style="--tone:'+extraTone(i)+'">'+v.grade+'</span>　'+v.name+(data.extraOwned.includes(i)?'　<small class="equipped">所持</small>':'')+'</h3><p>'+v.desc+'</p></div>').reverse().join('')+'</div></div>'
+ panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>スキルガチャ</h1><small>所持 '+data.extraOwned.length+' / '+extraSkills.length+'</small></div><div class="extraArt" style="--tone:#f1c37d">✦</div><h2>スキルモジュール</h2><p>どのコマにも1つ装備可能。ストーリー継承技とは別枠で1試合に1度使えます。</p><div class="rates"><span>R　65%</span><span>SR　28%</span><span>SSR　7%</span></div>'+extraDrawButtons()+'<p>1回2,000コイン。所持コインに応じて最大10連。重複時はLv.＋1（最大20）と500コイン還元。カスタムで強化チップも使用可能。</p><button class="textBtn" onclick="show(1)">装備を変更</button><div class="skillPool">'+extraSkills.map((v,i)=>'<div class="skillCard"><h3><span class="grade" style="--tone:'+extraTone(i)+'">'+v.grade+'</span>　'+v.name+(data.extraOwned.includes(i)?'　<small class="equipped">'+skillLevelText(moduleLevel(i))+'</small>':'')+'</h3><p>'+moduleDesc(i)+'</p></div>').reverse().join('')+'</div></div>'
 }
 function gacha(){
  if(gachaMode===1){skillGacha();return}
@@ -2237,16 +2312,16 @@ function pullExtra(count=1){
 function revealExtra(){
  clearTimeout(timer);timer=0
  if(!extraResults.length)return
- const count=extraResults.length,dups=extraResults.filter(r=>r.duplicate).length
- const summary='<p>新規 '+(count-dups)+'個　重複 '+dups+'個　還元 ＋'+(dups*extraRefund).toLocaleString()+' C</p>'
+ const count=extraResults.length,dups=extraResults.filter(r=>r.duplicate).length,ups=extraResults.filter(r=>r.duplicate&&r.before<r.after).length
+ const summary='<p>新規 '+(count-dups)+'個　強化 '+ups+'回　重複 '+dups+'個　還元 ＋'+(dups*extraRefund).toLocaleString()+' C</p>'
  let cards
  if(count===1){
-  const {id,duplicate}=extraResults[0],v=extraSkills[id]
-  cards='<div class="extraArt" style="--tone:'+extraTone(id)+'">✦</div><h3><span class="grade" style="--tone:'+extraTone(id)+'">'+v.grade+'</span>　'+v.name+'</h3><p class="unique">'+(duplicate?'所持済み　＋500コイン':'NEW')+'</p><p>'+v.desc+'</p><button class="primary" onclick="dlg.close();equipExtra('+id+')">このスキルを装備</button>'
+  const {id,duplicate,before,after}=extraResults[0],v=extraSkills[id]
+  cards='<div class="extraArt" style="--tone:'+extraTone(id)+'">✦</div><h3><span class="grade" style="--tone:'+extraTone(id)+'">'+v.grade+'</span>　'+v.name+'</h3><p class="unique">'+skillDelta(before,after)+(duplicate?'　＋500コイン':'')+'</p><p>'+moduleDesc(id,after)+'</p><button class="primary" onclick="dlg.close();equipExtra('+id+')">このスキルを装備</button>'
  }else{
-  cards='<div class="extraResults">'+extraResults.map(({id,duplicate})=>{
+  cards='<div class="extraResults">'+extraResults.map(({id,duplicate,before,after})=>{
    const v=extraSkills[id]
-   return '<button onclick="dlg.close();equipExtra('+id+')" style="--tone:'+extraTone(id)+'"><small class="grade">'+v.grade+'</small><b>'+v.name+'</b><small class="'+(duplicate?'':'unique')+'">'+(duplicate?'重複 ＋500 C':'NEW')+'</small></button>'
+   return '<button onclick="dlg.close();equipExtra('+id+')" style="--tone:'+extraTone(id)+'"><small class="grade">'+v.grade+'</small><b>'+v.name+'</b><small class="'+(duplicate?'':'unique')+'">'+(skillDelta(before,after)+(duplicate?' ＋500 C':''))+'</small></button>'
   }).join('')+'</div><p>タップで装備。新規スキルはすべて所持済みです。</p>'
  }
  dlg.innerHTML='<h2>'+(count===1?'スキル獲得':count+'連スキルガチャ')+'</h2>'+summary+cards+'<div class="extraAgain">'+extraDrawButtons(true)+'</div><button class="sub" style="margin:12px auto 0" onclick="dlg.close()">閉じる</button>'
