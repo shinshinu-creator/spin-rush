@@ -50,11 +50,11 @@ small{font-size:13px;color:var(--faint);font-weight:500;line-height:1.5}
 .progress{gap:4px}
 .progress i{width:15px;height:5px;border-radius:6px;background:#393f47}
 .progress .earned{background:var(--gold)}
-#pad{position:relative;padding-bottom:8px;gap:6px}
+#pad{position:relative;padding-bottom:8px;gap:8px;width:min(94vw,540px)}
 #pad:after{content:"";position:absolute;bottom:0;left:0;height:2px;width:var(--fill,100%);background:var(--accent)}
-#pad button{width:min(17vw,76px);height:48px;border:1px solid #424a52;background:#242a31;border-radius:11px;font:500 26px Arial;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#pad button{flex:1;min-width:0;min-height:62px;height:auto;padding:9px 7px;border:1px solid #424a52;background:#242a31;border-radius:12px;font-family:inherit;font-weight:600;font-size:15px;line-height:1.4;touch-action:manipulation;user-select:none;-webkit-user-select:none;white-space:normal;overflow-wrap:anywhere}
 #pad button:active{background:#335759}
-#pad button:nth-child(3){font-size:14px;color:var(--accent)}
+#pad #brake{font-size:20px;font-weight:800;color:#d9f7f5;border-color:#659798;background:#234143;flex:1.05}
 #panel,dialog{text-align:center}
 #panel{max-width:840px;margin:auto;padding:32px 22px max(32px,env(safe-area-inset-bottom))}
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:.025em}
@@ -193,8 +193,8 @@ dialog .prizes{margin:16px auto 0}
 html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
 html.playing,html.playing body,html.playing #fight,html.playing #fight *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html.playing #cast{font-size:13px}
-html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
-@media(max-height:620px){html.playing header,html.playing #rewards{display:none}html.playing main{min-height:100svh}html.playing #fight{padding:3px}html.playing #arena{height:calc(100svh - 240px);margin:0}html.playing .hud small{display:none}html.playing #tip{margin:0}}
+html.playing #arena{height:clamp(126px,calc(100svh - 375px),715px)}
+@media(max-height:620px){html.playing header,html.playing #rewards{display:none}html.playing main{min-height:100svh}html.playing #fight{padding:3px}html.playing #arena{height:calc(100svh - 185px);margin:0}html.playing .hud small{display:none}html.playing #tip{margin:0}}
 .training{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:12px;background:#161d22;border-radius:12px;font-size:14px;margin:0 0 6px}.training button{color:var(--accent);font-size:14px}.side small{letter-spacing:.055em}.slots button small{font-size:12px}
 .playing #gear{visibility:hidden}#gear{padding:8px 2px;font-size:14px}#prefs .row{margin-top:12px}@media(max-width:360px){.logo{font-size:15px}.cash{min-width:0;padding:5px}}
 .arenaTrack{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:18px 0}
@@ -214,9 +214,9 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
 .playing #rewards:has(.arenaReward){display:none}
 @media(max-width:450px){.arenaTrack{grid-template-columns:repeat(8,1fr)}nav button{font-size:12px}}
 
-#skillActions{display:flex;gap:7px;width:min(92vw,480px);justify-content:center}
-#skillActions button{flex:1;min-width:0;max-width:240px;min-height:44px;height:auto;padding:7px 8px;font-size:13px;margin-top:6px;white-space:normal;line-height:1.35}
-#extraCast{border:1px solid #c5a46e;background:#3b3020;color:#ffe0a3;border-radius:10px}
+#pad #cast,#pad #extraCast{flex:1.35;min-width:0;min-height:62px;max-width:240px;height:auto;margin:0;font-size:14px;line-height:1.4}
+#pad #cast{background:#194143;color:#98f4ef;border-color:#50adaf}
+#pad #extraCast{border:1px solid #c5a46e;background:#3b3020;color:#ffe0a3;border-radius:12px}
 #extraCast:disabled{opacity:.65}
 .skillLoadout{background:#151b20;border:1px solid #333a42;border-radius:12px;padding:11px 12px;margin:10px 0 17px;text-align:left}
 .skillLoadout select{max-width:100%;color:#ffe0a3;background:#282319;border:1px solid #645636;padding:8px;border-radius:7px;font-size:14px}
@@ -230,7 +230,7 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
 .skillCard p{text-align:left;margin:5px 0 0}
 .skillCard h3{color:#f0f0f2}
 .extraArt{width:84px;height:84px;margin:12px auto;border-radius:50%;border:2px solid var(--tone);box-shadow:inset 0 0 0 8px #12161b,inset 0 0 0 10px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 35%,transparent);display:grid;place-items:center;color:var(--tone);font-size:31px;background:#1b2025}
-@media(max-width:420px){#skillActions button{font-size:12px;min-height:43px;max-width:none}}
+@media(max-width:420px){#pad #cast,#pad #extraCast{font-size:13px;min-height:62px;max-width:none}#pad #brake{min-height:62px}}
 </style>
 </head>
 <body>
@@ -249,8 +249,7 @@ html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
   <canvas id="arena" aria-label="バトルフィールド"></canvas>
   <div id="rewards" hidden></div>
   <button class="primary" id="start"></button>
-  <div class="row" id="pad" hidden><button aria-label="左">←</button><button aria-label="上">↑</button><button>停止</button><button aria-label="下">↓</button><button aria-label="右">→</button></div>
-  <div id="skillActions"><button id="cast" onclick="useSkill()" hidden></button><button id="extraCast" onclick="useExtra()" hidden></button></div><p id="tip"></p><div id="guide"><span id="guideText"></span><button onclick="help()">遊び方</button></div>
+  <div class="row" id="pad" hidden><button id="cast" onclick="useSkill()" hidden></button><button id="brake" aria-label="停止">停止</button><button id="extraCast" onclick="useExtra()" hidden></button></div><p id="tip"></p><div id="guide"><span id="guideText"></span><button onclick="help()">遊び方</button></div>
  </section>
  <section id="panel" hidden></section>
 </main>
@@ -698,7 +697,8 @@ const extraSkills=[
  {name:'スパーク',grade:'SR',kind:'spark',mode:'point',desc:'指定位置に0.35秒後、雷撃。命中で13ダメージ。',life:.65,damage:13},
  {name:'再起',grade:'SSR',kind:'heal',mode:'self',desc:'体力を17回復し、移動操作の待ち時間を解消。',life:.8,heal:17},
  {name:'ベクトル',grade:'SSR',kind:'bolt',mode:'direction',desc:'方向を狙い高速弾を発射。18ダメージ＋吹き飛ばし。',life:1,damage:18},
- {name:'アンカー',grade:'SSR',kind:'anchor',mode:'point',desc:'指定位置に引力を発生。必殺技中の敵は引き寄せ不可。最後の衝撃が命中すれば16ダメージ。',life:1.15,damage:16}
+ {name:'アンカー',grade:'SSR',kind:'anchor',mode:'point',desc:'指定位置に引力を発生。必殺技中の敵は引き寄せ不可。最後の衝撃が命中すれば16ダメージ。',life:1.15,damage:16},
+ {name:'レールストライク',grade:'SSR',kind:'rail',mode:'point',desc:'壁付近をタップして突入。壁沿いを加速しながら約半周し、接触した敵に20ダメージと吹き飛ばし。電撃壁はダメージを受ける。停止で中断可能。',life:1.5,damage:20}
 ]
 const extraPrice=2000,extraRefund=500
 const extraTone=id=>({R:'#b2c3cf',SR:'#beb2ff',SSR:'#f1c37d'}[extraSkills[id].grade])
@@ -732,7 +732,7 @@ function extraUI(){
  if(el.hidden)return
  const v=extraSkills[extraId]
  el.disabled=extraUsed||age<2
- const state=extraTargeting?'場内タップで発動':extraUsed?(extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
+ const state=extraTargeting?(v.kind==='rail'?'壁付近をタップ':'場内タップで発動'):extraUsed?(extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
  const text='追加 '+v.name+'　'+state
  if(el.textContent!==text)el.textContent=text
 }
@@ -746,12 +746,22 @@ function launchExtra(x,y){
  if(!running||extraUsed||age<2||extraId<0)return
  const a=actors[0],v=extraSkills[extraId],d=Math.hypot(x-a.x,y-a.y)
  if(v.mode==='direction'&&d<.04)return
+ if(v.kind==='rail'&&Math.hypot(x,y)<.57){tip.textContent='外側の壁付近をタップ';return}
  const angle=Math.atan2(y-a.y,x-a.x)
  extraTargeting=false;extraUsed=true;extraOutcome='使用済み'
  const m=extraEffect={kind:v.kind,x,y,angle,start:age,life:v.life,hit:false,done:false}
  if(v.kind==='heal'){a.h=Math.min(100,a.h+v.heal);m.x=a.x;m.y=a.y;extraOutcome='回復済み';if(extraId===6)cool=0}
  if(v.kind==='dash'){a.vx=Math.cos(angle)*2.95;a.vy=Math.sin(angle)*2.95;a.braked=false;cool=.24;gyro.hold=true}
  if(v.kind==='bolt'){m.x=a.x;m.y=a.y}
+ if(v.kind==='rail'){
+  const wallAngle=Math.atan2(y,x),rad=wallRadius-.008,ax=Math.cos(wallAngle)*rad,ay=Math.sin(wallAngle)*rad
+  const tangent=-a.x*Math.sin(wallAngle)+a.y*Math.cos(wallAngle)
+  const velocity=-a.vx*Math.sin(wallAngle)+a.vy*Math.cos(wallAngle)
+  const dir=Math.abs(tangent)>.06?-Math.sign(tangent):Math.abs(velocity)>.12?Math.sign(velocity):1
+  const approach=Math.max(.18,Math.min(.48,Math.hypot(ax-a.x,ay-a.y)/3.8))
+  Object.assign(m,{ox:a.x,oy:a.y,ax,ay,wallAngle,dir,rad,approach,sweep:.88,life:approach+.88,arc:0,electric:false})
+  a.braked=false;a.hopStart=-10;gyro.hold=true;cool=.26
+ }
  extraUI()
 }
 function extraDamage(n,b,m){
@@ -759,6 +769,28 @@ function extraDamage(n,b,m){
  m.hit=true;b.h-=n;extraOutcome='命中'
  notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
  for(let i=0;i<10;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*300-150,vy:Math.random()*300-150,c:extraTone(extraId),life:.24})
+}
+function railActive(){return extraEffect?.kind==='rail'}
+function railTick(m,t,dt,a,b,v){
+ const oldX=a.x,oldY=a.y
+ if(t<m.approach){
+  const u=t/m.approach,f=u*(.7+.3*u)
+  a.x=m.ox+(m.ax-m.ox)*f;a.y=m.oy+(m.ay-m.oy)*f
+ }else{
+  const u=Math.min(1,(t-m.approach)/m.sweep),progress=.55*u+.45*u*u
+  m.arc=m.dir*Math.PI*progress
+  const angle=m.wallAngle+m.arc
+  a.x=m.rad*Math.cos(angle);a.y=m.rad*Math.sin(angle)
+  const onRail=electricContact(a)
+  if(onRail&&!m.electric&&a.shock<=0){a.h-=shockDamage;a.loss+=shockDamage;a.shock=.9;notes.push({x:a.x,y:a.y,life:.66,damage:shockDamage})}
+  m.electric=onRail
+ }
+ a.vx=(a.x-oldX)/dt;a.vy=(a.y-oldY)/dt
+ a.braked=false
+ if(t>=m.approach&&!m.hit&&Math.hypot(b.x-a.x,b.y-a.y)<.335){
+  extraDamage(v.damage,b,m)
+  if(!move||move.rest){aim(b,a,-3.15);b.coast=.38}
+ }
 }
 function protectDamage(n){
  const m=extraEffect
@@ -769,7 +801,17 @@ function extraArt(dt,a,b){
  const m=extraEffect
  if(!m)return
  const t=age-m.start,v=extraSkills[extraId],dist=(x,y)=>Math.hypot(b.x-x,b.y-y)
- if(t>m.life){if(v.damage&&!m.hit)extraOutcome='ミス';extraEffect=null;extraUI();return}
+ if(t>m.life){
+  if(v.kind==='rail'){
+   railTick(m,m.life,dt,a,b,v)
+   const end=m.wallAngle+m.dir*Math.PI
+   a.vx=-Math.sin(end)*m.dir*1.8;a.vy=Math.cos(end)*m.dir*1.8
+   // Keep normal integration inside the playfield at the end of the rail.
+   a.x*=.985;a.y*=.985;cool=0
+  }
+  if(v.damage&&!m.hit)extraOutcome='ミス';extraEffect=null;extraUI();return
+ }
+ if(v.kind==='rail'){railTick(m,t,dt,a,b,v);return}
  if(v.kind==='pulse'&&t<.21&&!m.hit&&dist(m.x,m.y)<.36){
   extraDamage(v.damage,b,m)
   if(!move||move.rest){aim(b,a,-2.1);b.coast=.27}
@@ -791,7 +833,10 @@ function drawExtra(){
  g.save();g.translate(X,Y);g.scale(R,S);g.beginPath();g.arc(0,0,1,0,tau);g.clip()
  g.shadowBlur=7;g.shadowColor=color
  const ring=(x,y,r,w=.018)=>{g.save();g.translate(x,y);circle(g,r,color,w);g.restore()}
- if(extraTargeting)ring(a.x,a.y,.265+.015*Math.sin(age*12))
+ if(extraTargeting){
+  ring(a.x,a.y,.265+.015*Math.sin(age*12))
+  if(extraSkills[extraId].kind==='rail'){g.save();g.globalAlpha=.55;circle(g,.812,color,.022);g.restore()}
+ }
  else{
   const t=age-m.start
   g.globalAlpha=Math.min(1,Math.max(0,(m.life-t)*6))
@@ -801,6 +846,14 @@ function drawExtra(){
   if(m.kind==='spark')ring(m.x,m.y,t<.35?.06+.18*t/.35:.245,t<.35?.02:.07)
   if(m.kind==='bolt'&&!m.hit)ring(m.x,m.y,.065,0)
   if(m.kind==='anchor'){ring(m.x,m.y,.48,.015);ring(m.x,m.y,t<.85?.29+.14*(1-t/.85):.29,.033)}
+  if(m.kind==='rail'){
+   if(t>=m.approach){
+    const end=m.wallAngle+m.arc,tail=end-m.dir*Math.min(Math.abs(m.arc),.9)
+    circle(g,m.rad,color,.052,Math.min(tail,end),Math.max(tail,end))
+    circle(g,m.rad,'#fff5d6',.016,Math.min(tail,end),Math.max(tail,end))
+   }
+   ring(a.x,a.y,.215,.033)
+  }
  }
  g.restore()
 }
@@ -847,13 +900,13 @@ function skillUI(){
  const el=$('#cast')
  el.hidden=skill<0||!running
  if(el.hidden)return
- el.disabled=spent||age<2
+ el.disabled=spent||age<2||railActive()
  const msg=targeting?'場内をタップ・再押しで取消':spent?(burst?.hits?'命中 ×'+burst.hits:burst?'発動中':storyOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':guided()?'狙う':'発動'
  const text='継承 '+moves[skill][0]+'　'+msg
  if(el.textContent!==text)el.textContent=text
 }
 function useSkill(){
- if(!running||spent||age<2||skill<0)return
+ if(!running||spent||age<2||skill<0||railActive())return
  extraTargeting=false;extraUI()
  if(guided()){targeting=!targeting;skillUI();return}
  launch(actors[0].x,actors[0].y)
@@ -951,7 +1004,7 @@ function sell(j,k){
  dlg.close();selling=false;show(1,true)
 }
 function help(){
- dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。スキルガチャで追加技を入手すると、継承技と別に1試合1回発動できます。</p><small>闘技場では40戦制覇を目指せます。10勝ごとに初到達報酬、20勝・30勝でセーブポイント解放。敗北時は最後のセーブポイントから再挑戦。<br>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
+ dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い電撃壁は避けよう。通常の壁に勢いよくぶつかると短い壁ジャンプで敵の攻撃を回避できます。ジャンプには1.45秒の再使用間隔があります。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。スキルガチャで追加技を入手すると、継承技と別に1試合1回発動できます。</p><small>闘技場では40戦制覇を目指せます。10勝ごとに初到達報酬、20勝・30勝でセーブポイント解放。敗北時は最後のセーブポイントから再挑戦。<br>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
  dlg.showModal()
 }
 // Only the rotor telegraphs an attack. Projectiles exist only during active frames.
@@ -1019,6 +1072,7 @@ function enemyTurn(dt,a,b){
  const toward=()=>Math.atan2(a.y-b.y,a.x-b.x)
  function hit(n=m.damage,max=1){
   if(m.hits>=max||t<m.lock)return
+  if(wallAirborne(a)){tip.textContent='壁ジャンプで回避！';return}
   m.lock=t+.32;m.hits++;if(counter())return;n=protectDamage(n);a.h-=n
   notes.push({x:a.x,y:a.y,life:.66,damage:n})
   tip.textContent=m.name+'　−'+n
@@ -1284,7 +1338,7 @@ $('#guide').hidden=false
 const level=arenaMode?challenger[2]:regular?tier[2]:foes[stage][2]
 actors=[data.build,rival].map((b,i)=>{
  const [a,d,s,mobility]=power(b,!i,i?level:undefined)
- return {loss:0,shock:0,contact:false,coast:0,parts:b,art:makeRotor(b),a,d,s,pace:1+(mobility-10)*.018,x:i?.49:-.49,y:i?-.13:.13,vx:0,vy:0,h:100,angle:0,color:i?red:blue,trail:[]}
+ return {loss:0,shock:0,contact:false,coast:0,hopStart:-10,hopReady:0,parts:b,art:makeRotor(b),a,d,s,pace:1+(mobility-10)*.018,x:i?.49:-.49,y:i?-.13:.13,vx:0,vy:0,h:100,angle:0,color:i?red:blue,trail:[]}
 })
 $('.side:first-child small').textContent='PLAYER  ·  '+overall(data.build)
 you.textContent=names[0][data.build[0]];cpu.textContent=names[0][rival[0]];fx=[]
@@ -1294,7 +1348,7 @@ $('.side:last-child small').textContent+='  ·  '+level
 $('#rewards').hidden=!regular&&!arenaMode
 $('#rewards').innerHTML=arenaMode?'<div class="arenaReward">'+data.arenaCurrent+'戦突破　｜　最高 '+data.arenaBest+'　｜　'+arenaRewardsUI(arenaRound())+'</div>':regular?cpuMeter():''
 tip.textContent=arenaMode?challenger[0]+'　｜　'+(pattern>=0?'相手の動きを見切ろう':'電撃壁に注意'):regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
-$('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':''
+$('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':'通常壁に勢いよく当たると壁ジャンプ。'
 resize()
 }
 function paintStadium(){
@@ -1355,6 +1409,11 @@ function drawRotor(p,size,t){
  const a=(p===actors[1]&&['still','zero'].includes(move?.kind)?0:running?p.angle:t*.43),tilt=running?.82:.75
  g.save();g.scale(1,tilt);g.translate(0,size*.2)
  g.shadowColor='#000';g.shadowBlur=size*.26;circle(g,size*.88,'#000b');g.restore()
+ const hop=wallHopHeight(p)
+ if(hop>0){
+  g.save();g.scale(1,tilt);g.globalAlpha=.55*(1-hop*.5);circle(g,size*(1.05+hop*.25),'#a7e7e1',1.5);g.restore()
+  g.translate(0,-size*.95*hop)
+ }
  g.save();g.scale(1,tilt)
  circle(g,size*1.077,p.color+'43',1.4)
  circle(g,size*1.076,p.color,Math.max(1.7,size*.028),.23,pi-.23)
@@ -1395,6 +1454,22 @@ const pad=$('#pad')
 let notes=[],mark=null
 const wallRadius=.82,shockDamage=8,wallHalfAngle=pi/12
 const wallAngles=[-pi/2,pi/2]
+const hopDuration=.34,hopCooldown=1.45,hopMinSpeed=.95
+function wallHopHeight(p){
+ const t=age-p.hopStart
+ return t>=0&&t<hopDuration?Math.sin(Math.PI*t/hopDuration):0
+}
+function wallAirborne(p){
+ const t=age-p.hopStart
+ return p===actors[0]&&t>=.045&&t<=.29
+}
+function startWallHop(p,nx,ny,speed){
+ p.hopStart=age;p.hopReady=age+hopCooldown;p.braked=false
+ const rebound=Math.max(1.28,speed*.92)
+ p.vx-=nx*rebound;p.vy-=ny*rebound
+ tip.textContent='壁ジャンプ！'
+ for(let i=0;i<9;i++)fx.push({x:X+p.x*R,y:Y+p.y*S,vx:Math.random()*160-80,vy:Math.random()*140-70,c:'#a7e7e1',life:.19})
+}
 function electricContact(p){
  const a=Math.atan2(p.y,p.x)
  return wallAngles.some(center=>Math.cos(a-center)>=Math.cos(wallHalfAngle))
@@ -1408,7 +1483,11 @@ function resolveWall(p){
  p.x=nx*wallRadius;p.y=ny*wallRadius
  const speed=Math.max(0,nx*p.vx+ny*p.vy)
  p.vx-=1.7*speed*nx;p.vy-=1.7*speed*ny
- if(!electricContact(p)||p.contact)return
+ const live=electricContact(p)
+ if(p===actors[0]&&running&&!live&&!railActive()&&speed>=hopMinSpeed&&age>=p.hopReady&&!wallHopHeight(p)){
+  startWallHop(p,nx,ny,speed);return
+ }
+ if(!live||p.contact)return
  p.contact=true
  if(p.shock>0)return
  const damage=inArena()&&p===actors[1]?Math.round(shockDamage*(1-.5*arenaPressure())):shockDamage
@@ -1576,7 +1655,12 @@ function tiltDrive(p,dt){
 function steer(x,y){
  if(!running)return
  let p=actors[0],d=Math.hypot(x,y)
+ if(railActive()){
+  if(d)return
+  extraEffect=null;extraOutcome='中断';extraUI()
+ }
  if(!d){
+  targeting=false;extraTargeting=false;skillUI();extraUI()
   p.vx=p.vy=0;cool=0;mark=null;p.braked=true
   p.brakeRing=age+.24;gyro.hold=true
  }else if(cool>0)return
@@ -1587,11 +1671,11 @@ function steer(x,y){
   const clamp=Math.max(1,Math.hypot(vx,vy)/(2.1*p.pace))
   p.vx=vx/clamp;p.vy=vy/clamp;cool=.26/p.pace;mark={x:p.x+x/d*.48,y:p.y+y/d*.48,end:age+.26}}
 }
-pad.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>steer(...[[-1,0],[0,-1],[0,0],[0,1],[1,0]][i]))
+$('#brake').onclick=()=>steer(0,0)
 C.onpointerdown=e=>{
  if(!running)return
  const rect=C.getBoundingClientRect(),p=actors[0],x=(e.clientX-rect.left-X)/R,y=(e.clientY-rect.top-Y)/S
- if(extraTargeting){if(Math.hypot(x,y)<=1)launchExtra(x,y);return}
+ if(extraTargeting){if(Math.hypot(x,y)<=(extraSkills[extraId].kind==='rail'?1.10:1))launchExtra(x,y);return}
  if(targeting){if(Math.hypot(x,y)<=1)launch(x,y);return}
  steer(x-p.x,y-p.y)
 }
@@ -1608,7 +1692,7 @@ fight.addEventListener('touchend',e=>{
 window.addEventListener('keydown',e=>{
  if(!running)return
  let i=['ArrowLeft','ArrowUp',' ','ArrowDown','ArrowRight'].indexOf(e.key)
- if(i>=0){e.preventDefault();if(!e.repeat)pad.querySelectorAll('button')[i].click()}
+ if(i>=0){e.preventDefault();if(!e.repeat)steer(...[[-1,0],[0,-1],[0,0],[0,1],[1,0]][i])}
 })
 start.onclick=()=>{
  if(running||inArena()&&data.arenaCurrent>=40)return
@@ -1617,12 +1701,12 @@ start.onclick=()=>{
  let [a,b]=actors
  aim(a,b,.6);aim(b,a,1.05)
  $('#guide').hidden=true;data.played=true;skillUI();extraUI()
- tip.textContent=pattern>=0?'相手の構えを見て、技の後に反撃':'タップで加速　｜　滑りすぎる前に「停止」'
+ tip.textContent=pattern>=0?'相手の構えを見て、技の後に反撃':'場内タップで加速　｜　通常壁に勢いよく当たるとジャンプ'
  for(let k of nav.children)k.disabled=true
 }
 function step(dt){
  age+=dt;cool=Math.max(0,cool-dt)
- pad.style.setProperty('--fill',100*(1-cool*actors[0].pace/.26)+'%')
+ pad.style.setProperty('--fill',100*Math.max(0,Math.min(1,1-cool*actors[0].pace/.26))+'%')
  let [a,b]=actors
  skillUI();extraUI()
  playerArt(dt,a,b);extraArt(dt,a,b);if(b.h<=0){finish(true);return}
@@ -1632,6 +1716,7 @@ function step(dt){
  p.angle+=dt*(4+p.h*.29);p.h-=dt*32/p.s
  p.trail.push([p.x,p.y]);if(p.trail.length>10)p.trail.shift()
  p.coast=Math.max(0,p.coast-dt)
+ if(p===a&&railActive()){p.shock=Math.max(0,p.shock-dt);continue}
  if(p===a){
  tiltDrive(p,dt)
  if(p.vx||p.vy)p.braked=false
@@ -1654,7 +1739,11 @@ function step(dt){
  }
  let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.001,n=x/d,m=y/d,v=(a.vx-b.vx)*n+(a.vy-b.vy)*m
  let limit=.315
- if(d<limit&&move&&!move.rest&&move.t>=0&&["rush","burn","zig","trail"].includes(move.kind)){
+ if(d<limit&&wallAirborne(a)){
+ // The lifted player top passes over ground-level contact.
+ }else if(d<limit&&railActive()){
+ // Rail skill handles its own attack; no normal collision knockback breaks the arc.
+ }else if(d<limit&&move&&!move.rest&&move.t>=0&&["rush","burn","zig","trail"].includes(move.kind)){
  // Pass through during active charges.
  }else if(d<limit&&move&&!move.rest){
   a.x-=n*(limit-d);a.y-=m*(limit-d)
@@ -1678,7 +1767,7 @@ function step(dt){
  }
  }
  // A collision may push a top into the wall even if its own motion did not.
- if(d<limit)for(const p of actors)resolveWall(p)
+ if(d<limit&&!wallAirborne(a))for(const p of actors)if(p!==a||!railActive())resolveWall(p)
  notes=notes.filter(f=>(f.life-=dt)>0)
  fx=fx.filter(f=>{f.x+=f.vx*dt;f.y+=f.vy*dt;return(f.life-=dt)>0})
  if(Math.min(a.h,b.h)<=0)finish(a.h>b.h)
