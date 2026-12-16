@@ -584,7 +584,7 @@ function topArt(b,part=-1){
 }
 
 const $=q=>document.querySelector(q),nav=$('nav'),dlg=$('dialog'),C=$('#arena'),g=C.getContext('2d'),pi=Math.PI,tau=pi*2,blue='#7de1de',red='#fe896a'
-let data={money:600,build:[0,0,0],owned:[[0],[0],[0]]},page=0,slot=0,rival=[1,1,1],running=false,paused=false
+let data={money:600,build:[0,0,0],owned:[[0],[0],[0]]},page=0,slot=0,rival=[1,1,1],running=false,paused=false,ending=false
 try{data=JSON.parse(localStorage.spinRush1)||data}catch{}
 function save(){money.textContent=data.money.toLocaleString();try{localStorage.spinRush1=JSON.stringify(data)}catch{}}
 data.levels??=[{},{},{}]
@@ -660,7 +660,7 @@ const arenaPhase=n=>n<=10?'予選':n<=20?'精鋭戦':n<=30?'死闘':n<=39?'絶�
 const arenaReward=n=>({coins:100+15*n,chips:1+Math.floor((n-1)/8)})
 const arenaBonus=n=>n%10===0?{coins:50*n,chips:n/2}:null
 function chooseArena(){
- if(running||data.arenaCurrent>=40)return
+ if(running||ending||data.arenaCurrent>=40)return
  stage=-2;show(0)
 }
 function resetArena(){
@@ -669,7 +669,7 @@ function resetArena(){
  data.arenaCurrent=0;save();show(4)
 }
 function choose(n){
-if(running||n>data.cleared||n>=foes.length)return
+if(running||ending||n>data.cleared||n>=foes.length)return
 stage=n;rival=n<0?[1,1,1]:foes[n][1];if(n>=0)selected=n;show(0)
 }
 const moves=[
@@ -704,7 +704,7 @@ const extraSkills=[
  {name:'再起',grade:'SSR',kind:'heal',mode:'self',desc:'体力を17回復し、移動操作の待ち時間を解消。',life:.8,heal:17},
  {name:'ベクトル',grade:'SSR',kind:'bolt',mode:'direction',desc:'方向を狙い高速弾を発射。18ダメージ＋吹き飛ばし。',life:1,damage:18},
  {name:'アンカー',grade:'SSR',kind:'anchor',mode:'point',desc:'指定位置に引力を発生。必殺技中の敵は引き寄せ不可。最後の衝撃が命中すれば16ダメージ。',life:1.15,damage:16},
- {name:'レールストライク',grade:'SSR',kind:'rail',mode:'point',desc:'壁付近をタップして突入。壁沿いを加速しながら約半周し、接触した敵に20ダメージと吹き飛ばし。発動中は電撃壁のダメージを無効化。停止で中断可能。',life:1.5,damage:20}
+ {name:'レールストライク',grade:'SSR',kind:'rail',mode:'point',desc:'壁付近をタップして半周加速。溜まったら0.65秒以内に突進方向をタップ。突進が命中すると20ダメージ＋吹き飛ばし。加速中の接触ダメージなし。発動中は電撃無効、停止で中断可能。',life:1.5,damage:20}
 ]
 const extraPrice=2000,extraRefund=500
 const maxExtraDraw=()=>Math.max(0,Math.min(10,Math.floor(data.money/extraPrice)))
@@ -743,7 +743,7 @@ function extraUI(){
  if(el.hidden)return
  const v=extraSkills[extraId]
  el.disabled=extraUsed||age<2
- const state=extraTargeting?(v.kind==='rail'?'壁付近をタップ':'場内タップで発動'):extraUsed?(extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
+ const state=extraTargeting?(v.kind==='rail'?'壁付近をタップ':'場内タップで発動'):extraUsed?(extraEffect?.phase==='aim'?'今！突進方向をタップ':extraEffect?.phase==='sweep'?'加速中':extraEffect?.phase==='strike'?'突進！':extraEffect?'発動中':extraOutcome||'使用済み'):age<2?'あと'+Math.ceil(2-age)+'秒':v.mode==='self'?'発動':'狙う'
  const text='追加 '+v.name+'　'+state
  if(el.textContent!==text)el.textContent=text
 }
@@ -770,7 +770,7 @@ function launchExtra(x,y){
   const velocity=-a.vx*Math.sin(wallAngle)+a.vy*Math.cos(wallAngle)
   const dir=Math.abs(tangent)>.06?-Math.sign(tangent):Math.abs(velocity)>.12?Math.sign(velocity):1
   const approach=Math.max(.18,Math.min(.48,Math.hypot(ax-a.x,ay-a.y)/3.8))
-  Object.assign(m,{ox:a.x,oy:a.y,ax,ay,wallAngle,dir,rad,approach,sweep:.88,life:approach+.88,arc:0,electric:false})
+  Object.assign(m,{ox:a.x,oy:a.y,ax,ay,wallAngle,dir,rad,approach,sweep:.88,life:approach+.88+.65+.52+.16,arc:0,electric:false,phase:'sweep'})
   a.braked=false;a.hopStart=-10;gyro.hold=true;cool=.26
  }
  extraUI()
@@ -801,9 +801,72 @@ function railTick(m,t,dt,a,b,v){
  }
  a.vx=(a.x-oldX)/dt;a.vy=(a.y-oldY)/dt
  a.braked=false
- if(t>=m.approach&&!m.hit&&Math.hypot(b.x-a.x,b.y-a.y)<.335){
-  extraDamage(v.damage,b,m)
-  if(!move||move.rest){aim(b,a,-3.15);b.coast=.38}
+ // The rail itself stores energy; it does not deal damage.
+}
+const railAimWindow=.65,railDashTime=.52
+function railFinish(m,a,outcome){
+ extraEffect=null;extraOutcome=outcome;cool=0;extraUI()
+}
+function launchRailDash(dx,dy){
+ const m=extraEffect,a=actors[0],d=Math.hypot(dx,dy)
+ if(!railActive()||m.phase!=='aim'||age>m.aimUntil||d<.04)return
+ const speed=m.rad*Math.PI*1.45/m.sweep
+ m.phase='strike';m.dashEnd=age+railDashTime;m.dx=dx/d;m.dy=dy/d;m.speed=speed
+ a.vx=m.dx*speed;a.vy=m.dy*speed;a.braked=false;gyro.hold=true
+ tip.textContent='レールストライク！';extraUI()
+}
+function railRecover(m,a,dx,dy){
+ m.phase='recover';m.recoverEnd=age+.16
+ a.vx=dx;a.vy=dy
+}
+function updateRail(m,dt,a,b,v){
+ if(m.phase==='sweep'){
+  const t=Math.min(age-m.start,m.approach+m.sweep)
+  railTick(m,t,dt,a,b,v)
+  if(t>=m.approach+m.sweep){
+   m.phase='aim';m.aimUntil=age+railAimWindow
+   a.vx=a.vy=0
+   tip.textContent='加速完了！ 突進方向をタップ'
+   extraUI()
+  }
+  return
+ }
+ if(m.phase==='aim'){
+  a.x=m.rad*Math.cos(m.wallAngle+m.arc);a.y=m.rad*Math.sin(m.wallAngle+m.arc)
+  a.vx=a.vy=0
+  if(age>=m.aimUntil){
+   a.x*=.98;a.y*=.98;a.vx=-a.x*.7;a.vy=-a.y*.7
+   railFinish(m,a,'入力なし');tip.textContent='レールストライク：入力時間終了'
+  }
+  return
+ }
+ if(m.phase==='strike'){
+  const ox=a.x,oy=a.y
+  let nx=ox+m.dx*m.speed*dt,ny=oy+m.dy*m.speed*dt
+  const r=Math.hypot(nx,ny),wall=r>wallRadius
+  if(wall){nx*=wallRadius/r;ny*=wallRadius/r}
+  const sx=nx-ox,sy=ny-oy,den=sx*sx+sy*sy||1
+  const q=Math.max(0,Math.min(1,((b.x-ox)*sx+(b.y-oy)*sy)/den))
+  const px=ox+q*sx,py=oy+q*sy
+  a.x=nx;a.y=ny;a.vx=m.dx*m.speed;a.vy=m.dy*m.speed
+  if(!m.hit&&Math.hypot(b.x-px,b.y-py)<.335){
+   extraDamage(v.damage,b,m)
+   if(!move||move.rest){b.vx=m.dx*3.15;b.vy=m.dy*3.15;b.coast=.38}
+   const gap=Math.hypot(a.x-b.x,a.y-b.y)||1
+   railRecover(m,a,(a.x-b.x)/gap*1.9,(a.y-b.y)/gap*1.9)
+   tip.textContent='レールストライク　20ダメージ！'
+   return
+  }
+  if(wall||age>=m.dashEnd){
+   railRecover(m,a,wall?-nx*1.3:m.dx*.6,wall?-ny*1.3:m.dy*.6)
+  }
+  return
+ }
+ if(m.phase==='recover'){
+  a.x+=a.vx*dt;a.y+=a.vy*dt
+  const r=Math.hypot(a.x,a.y)
+  if(r>wallRadius){a.x*=wallRadius/r;a.y*=wallRadius/r;a.vx=a.vy=0}
+  if(age>=m.recoverEnd)railFinish(m,a,m.hit?'命中':'ミス')
  }
 }
 function protectDamage(n){
@@ -815,17 +878,10 @@ function extraArt(dt,a,b){
  const m=extraEffect
  if(!m)return
  const t=age-m.start,v=extraSkills[extraId],dist=(x,y)=>Math.hypot(b.x-x,b.y-y)
+ if(v.kind==='rail'){updateRail(m,dt,a,b,v);return}
  if(t>m.life){
-  if(v.kind==='rail'){
-   railTick(m,m.life,dt,a,b,v)
-   const end=m.wallAngle+m.dir*Math.PI
-   a.vx=-Math.sin(end)*m.dir*1.8;a.vy=Math.cos(end)*m.dir*1.8
-   // Keep normal integration inside the playfield at the end of the rail.
-   a.x*=.985;a.y*=.985;cool=0
-  }
   if(v.damage&&!m.hit)extraOutcome='ミス';extraEffect=null;extraUI();return
  }
- if(v.kind==='rail'){railTick(m,t,dt,a,b,v);return}
  if(v.kind==='pulse'&&t<.21&&!m.hit&&dist(m.x,m.y)<.36){
   extraDamage(v.damage,b,m)
   if(!move||move.rest){aim(b,a,-2.1);b.coast=.27}
@@ -861,12 +917,20 @@ function drawExtra(){
   if(m.kind==='bolt'&&!m.hit)ring(m.x,m.y,.065,0)
   if(m.kind==='anchor'){ring(m.x,m.y,.48,.015);ring(m.x,m.y,t<.85?.29+.14*(1-t/.85):.29,.033)}
   if(m.kind==='rail'){
-   if(t>=m.approach){
+   g.globalAlpha=1
+   if(m.phase==='sweep'&&t>=m.approach){
     const end=m.wallAngle+m.arc,tail=end-m.dir*Math.min(Math.abs(m.arc),.9)
     circle(g,m.rad,color,.052,Math.min(tail,end),Math.max(tail,end))
     circle(g,m.rad,'#fff5d6',.016,Math.min(tail,end),Math.max(tail,end))
    }
-   ring(a.x,a.y,.215,.033)
+   if(m.phase==='aim'){
+    const left=Math.max(0,Math.min(1,(m.aimUntil-age)/railAimWindow))
+    g.save();g.translate(a.x,a.y);circle(g,.27,'#fff0bc',.055,-pi/2,-pi/2+tau*left);g.restore()
+    ring(a.x,a.y,.195,.035)
+   }else if(m.phase==='strike'){
+    g.strokeStyle=color;g.lineWidth=.055;g.beginPath();g.moveTo(a.x-m.dx*.32,a.y-m.dy*.32);g.lineTo(a.x,a.y);g.stroke()
+    ring(a.x,a.y,.215,.033)
+   }else ring(a.x,a.y,.215,.033)
   }
  }
  g.restore()
@@ -1286,18 +1350,32 @@ function applyArenaResult(win){
  data.money+=coins;data.chips+=chips
  return {n,coins,chips,bonus,oldBest}
 }
+const resultDelay=1050
+function queueResult(present){
+ setTimeout(()=>{
+  if(!ending)return
+  ending=false;document.documentElement.classList.remove("playing")
+  for(const k of nav.children)k.disabled=false
+  $('#brake').disabled=false
+  present()
+ },resultDelay)
+}
 function finishArena(win){
  const {n,coins,chips,bonus,oldBest}=applyArenaResult(win)
  save()
- for(let k of nav.children)k.disabled=false
  const clear=win&&n===40
  dlg.innerHTML='<h1>'+(clear?'ARENA MASTER':win?'VICTORY':'DEFEAT')+'</h1><h2>'+(clear?'40戦 完全制覇！':win?'第'+n+'戦 突破！':'第'+n+'戦で敗北')+'</h2><p>最高記録 '+data.arenaBest+'戦突破'+(win&&n>oldBest?'　NEW BEST':'')+'</p><p>獲得 '+coins+' C　'+(chips?'強化チップ ＋'+chips:'')+'</p>'+(bonus?'<p class="unique">初到達ボーナス ＋'+bonus.coins+' C / チップ '+bonus.chips+'</p>':'')+(win&&[20,30].includes(n)?'<p class="arenaSave">セーブポイント解放！ 以降は第'+(n+1)+'戦から再挑戦できます。</p>':!win?'<p>'+(arenaCheckpoint()?'セーブポイントに戻りました。第'+(arenaCheckpoint()+1)+'戦から再挑戦できます。':'第1戦から再挑戦です。')+' 獲得した報酬はそのままです。</p>':'')+
  '<button class="primary" onclick="dlg.close();show(4)">'+(clear?'記録を見る':win?'次の挑戦へ':'闘技場へ戻る')+'</button><div class="row"><button class="sub" onclick="dlg.close();show(1)">カスタム</button><button class="sub" onclick="dlg.close();show(2)">ガチャ</button></div>'
- if(clear)show(4);else ready()
- dlg.showModal()
+ queueResult(()=>{if(clear)show(4);else ready();dlg.showModal()})
 }
 function finish(win){
-running=false;document.documentElement.classList.remove("playing")
+if(!running||ending)return
+running=false;ending=true
+// Keep the final field visible and all match inputs locked during the settle period.
+for(const k of nav.children)k.disabled=true
+for(const k of pad.querySelectorAll('button'))k.disabled=true
+start.disabled=true
+tip.textContent=win?'決着！　勝利':'決着！　敗北'
 if(inArena()){finishArena(win);return}
 const storyMode=stage>=0, first=storyMode&&win&&stage===data.cleared
 if(!storyMode&&win)data.cpuWins++
@@ -1322,7 +1400,6 @@ drop='<p class="unique">'+origin(k)+' 限定</p><div id=loot></div><strong style
 }else drop='<p>今回はドロップなし</p>'
 }
 save()
-for(let k of nav.children)k.disabled=false
 let next=storyMode&&win&&stage<7
 dlg.innerHTML='<h1>'+(win?'VICTORY':'DEFEAT')+'</h1>'+(first?(stage===7?'全ステージ制覇！':'次のステージ解放！'):win?'勝利！':'敗北…')+'　<span class=coin>C</span> +'+reward+'<p>電撃壁のダメージ　自分 '+actors[0].loss+'　相手 '+actors[1].loss+'</p>'+(earned?'<p class="unique">強化チップ ＋'+earned+'</p>':'')+drop+(next?'<button class=primary onclick="dlg.close();choose(stage+1)">次の相手へ</button>':'<button class=primary onclick="dlg.close();start.click()">再戦する</button>')+'<div class=row>'+(next?'<button class=sub onclick="dlg.close();start.click()">再戦</button>':'')+'<button class=sub onclick="dlg.close();show(1)">カスタム</button>'+(storyMode?'<button class=sub onclick="dlg.close();show(3)">相手選択</button>':'<button class=sub onclick="dlg.close();show(2)">ガチャ</button>')+'</div><button style="margin:16px auto 0" onclick="dlg.close()">閉じる</button>'
 if(art)$('#loot').append(art)
@@ -1330,7 +1407,7 @@ if(!storyMode){
  const nextBtn=dlg.querySelector('.primary')
  if(nextBtn){nextBtn.textContent='次のCPU戦へ';nextBtn.onclick=()=>dlg.close()}
 }
-dlg.showModal();ready()
+queueResult(()=>{dlg.showModal();ready()})
 }
 
 nav.innerHTML=['CPU戦','カスタム','ガチャ','ストーリー','闘技場'].map((n,i)=>'<button onclick="'+(i===0?'choose(-1)':'show('+i+')')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+['M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 4 4M14 8l4-4 3-1-1 4-4 4M9 14l-4 4m-2-4 7 7m-4-3-4 4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M6 21a5.6 5.6 0 0 1-3-9L12 3a6 6 0 0 1 9 8l-9 9a6 6 0 0 1-6 1ZM7 8l9 9M14 6l2-1','M12 20Q6 16 2 18V4Q7 2 12 6Q17 2 22 4V18Q16 16 12 20V6','M5 3h14v4a7 7 0 0 1-14 0zM5 5H2v3a4 4 0 0 0 4 4M19 5h3v3a4 4 0 0 1-4 4M12 14v5M7 21h10'][i]+'"/></svg>'+n+'</button>').join('')
@@ -1420,7 +1497,7 @@ function drawRotor(p,size,t){
   circle(g,size*(1.03+(p.brakeRing-age)*1.8),'#d8ffff',2)
   g.restore()
  }
- const a=(p===actors[1]&&['still','zero'].includes(move?.kind)?0:running?p.angle:t*.43),tilt=running?.82:.75
+ const a=(p===actors[1]&&['still','zero'].includes(move?.kind)?0:(running||ending)?p.angle:t*.43),tilt=(running||ending)?.82:.75
  g.save();g.scale(1,tilt);g.translate(0,size*.2)
  g.shadowColor='#000';g.shadowBlur=size*.26;circle(g,size*.88,'#000b');g.restore()
  const hop=wallHopHeight(p)
@@ -1457,7 +1534,7 @@ function arena(t){
  }
  if(mark&&mark.end>age){g.save();g.translate(X+mark.x*R,Y+mark.y*S);circle(g,12,blue,2);circle(g,4,'white');g.restore()}
  drawMove()
- const size=running?Math.min(R*.19,S*.36):Math.min(R*.247,S*.417)
+ const size=(running||ending)?Math.min(R*.19,S*.36):Math.min(R*.247,S*.417)
  for(const p of actors)drawRotor(p,size,t)
 drawBurst();drawExtra()
 for(let h of notes){g.save();g.font='italic 900 23px Arial';g.textAlign='center';g.shadowBlur=5;g.shadowColor='black';g.fillStyle=h.player?blue:'#ffdc63';g.fillText('−'+(h.damage||shockDamage),X+h.x*R,Y+h.y*S+(h.y<0?1:-1)*(size+12+30*(.66-h.life)));g.restore()}
@@ -1541,7 +1618,7 @@ function ground(){
 }
 const gyro={on:false,zero:null,x:0,y:0,last:0,hold:false}
 const gear=$('#gear'),prefs=$('#prefs'),toggle=$('#toggle'),statusLine=$('#sensor')
-gear.onclick=()=>{if(!running)prefs.showModal()}
+gear.onclick=()=>{if(!running&&!ending)prefs.showModal()}
 function displaySensor(msg){
  statusLine.textContent=msg
  toggle.textContent=gyro.on?'オン':'オフ'
@@ -1671,7 +1748,7 @@ function steer(x,y){
  if(!running)return
  let p=actors[0],d=Math.hypot(x,y)
  if(railActive()){
-  if(d)return
+  if(d){if(extraEffect.phase==='aim')launchRailDash(x,y);return}
   extraEffect=null;extraOutcome='中断';extraUI()
  }
  if(!d){
@@ -1696,9 +1773,11 @@ C.onpointerdown=e=>{
 }
 // Cancel browser gestures inside the live match only. Preserve button activation on Safari.
 for(const type of ['dblclick','gesturestart','gesturechange','touchmove']){
- document.addEventListener(type,e=>{if(running&&e.cancelable)e.preventDefault()},{passive:false})
+ document.addEventListener(type,e=>{if((running||ending)&&e.cancelable)e.preventDefault()},{passive:false})
 }
+document.addEventListener('click',e=>{if(ending){e.preventDefault();e.stopImmediatePropagation()}},true)
 fight.addEventListener('touchend',e=>{
+ if(ending){if(e.cancelable)e.preventDefault();return}
  if(!running||!e.cancelable)return
  const el=e.target.closest('button')
  e.preventDefault()
@@ -1710,7 +1789,7 @@ window.addEventListener('keydown',e=>{
  if(i>=0){e.preventDefault();if(!e.repeat)steer(...[[-1,0],[0,-1],[0,0],[0,1],[1,0]][i])}
 })
 start.onclick=()=>{
- if(running||inArena()&&data.arenaCurrent>=40)return
+ if(running||ending||inArena()&&data.arenaCurrent>=40)return
  document.documentElement.classList.add("playing");resize()
  gyro.hold=false;running=true;age=cool=elapsed=0;strike=inArena()?1.8-.65*arenaPressure():stage<0?2.4:1.8;start.hidden=true;pad.hidden=false;C.style.touchAction='none'
  let [a,b]=actors
@@ -1798,12 +1877,12 @@ function frame(ms){
    while(running&&elapsed>=delta){step(delta);elapsed-=delta}
   }
   arena(ms/1000)
-  document.querySelectorAll('.bar i').forEach((e,i)=>e.style.width=actors[i].h+'%')
+  document.querySelectorAll('.bar i').forEach((e,i)=>e.style.width=Math.max(0,Math.min(100,actors[i].h))+'%')
  }
  requestAnimationFrame(frame)
 }
 function show(i,keepPosition=false){
- if(running)return
+ if(running||ending)return
  page=i;if(i!==1||!keepPosition)selling=false
  if(!keepPosition)window.scrollTo(0,0)
  save();fight.hidden=i!==0;panel.hidden=!i
