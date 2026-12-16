@@ -21,7 +21,7 @@ svg{width:19px;height:19px}
 .logo svg{width:35px;height:35px;margin-right:11px;color:var(--accent)}
 nav,nav button{height:100%}
 nav button{min-width:98px;padding:0 16px;color:#abb3b9;font-size:14px}
-nav button:last-child{order:-1}
+nav button:nth-child(4),nav button:nth-child(5){order:-1}
 nav button:first-child{order:-2}
 nav .active{color:var(--accent);box-shadow:inset 0 -2px}
 .cash{padding:7px 14px;background:#191c21;border:1px solid #2d3137;border-radius:100px;font:600 16px Arial;min-width:98px}
@@ -196,7 +196,21 @@ html.playing #cast{font-size:13px}
 html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
 @media(max-height:620px){html.playing header,html.playing #rewards{display:none}html.playing main{min-height:100svh}html.playing #fight{padding:3px}html.playing #arena{height:calc(100svh - 240px);margin:0}html.playing .hud small{display:none}html.playing #tip{margin:0}}
 .training{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:12px;background:#161d22;border-radius:12px;font-size:14px;margin:0 0 6px}.training button{color:var(--accent);font-size:14px}.side small{letter-spacing:.055em}.slots button small{font-size:12px}
-.playing #gear{visibility:hidden}#gear{padding:8px 2px;font-size:14px}#prefs .row{margin-top:12px}@media(max-width:360px){.logo{font-size:15px}.cash{min-width:0;padding:5px}}</style>
+.playing #gear{visibility:hidden}#gear{padding:8px 2px;font-size:14px}#prefs .row{margin-top:12px}@media(max-width:360px){.logo{font-size:15px}.cash{min-width:0;padding:5px}}
+.arenaTrack{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin:18px 0}
+.arenaTrack span{padding:6px 0;border:1px solid #343c44;border-radius:7px;color:#939ca5;font:600 13px Arial;background:#171b20}
+.arenaTrack .done{border-color:#426762;color:#8ce0ba;background:#172b27}
+.arenaTrack .now{border-color:#e5bc82;color:#f6dbac;background:#3a2c21;box-shadow:0 0 10px #dca96633}
+.arenaTrack .milestone{border-bottom:2px solid #a67a4a}
+.arenaRecord{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 0}
+.arenaRecord>div{padding:12px 8px;background:#171b20;border:1px solid #313840;border-radius:12px}
+.arenaRecord b{display:block;color:var(--accent);font:700 28px Arial}
+.arenaRecord small{display:block;margin-top:3px}
+.arenaReward{color:var(--gold);font-size:14px;text-align:center;margin-top:10px}
+.arenaTitle{color:var(--gold);font-weight:700}
+.playing #rewards:has(.arenaReward){display:none}
+@media(max-width:450px){.arenaTrack{grid-template-columns:repeat(8,1fr)}nav button{font-size:12px}}
+</style>
 </head>
 <body>
 <header>
@@ -250,7 +264,7 @@ const catalog=[
 ]
 const gachaCount=catalog.length
 const exclusive=k=>k>=gachaCount
-const origin=k=>exclusive(k)?'STORY '+String(k-gachaCount+1).padStart(2,'0'):'ガチャ'
+const origin=k=>k>=20?'ARENA 専用':exclusive(k)?'STORY '+String(k-gachaCount+1).padStart(2,'0'):'ガチャ'
 const storySets=[
  ['R','波紋','潮環','水切',[4,3,3,4],[2,6,2,3],[3,3,4,4]],
  ['R','烈火','熔鉄','火走',[8,1,1,3],[4,5,1,3],[1,1,8,4]],
@@ -262,6 +276,22 @@ const storySets=[
  ['SSR','天頂','星冠','極軸',[9,2,3,3],[3,9,2,3],[2,3,9,5]]
 ]
 catalog.push(...storySets)
+const collectibleCount=catalog.length
+// Arena-only opponent models: IDs start at 20, no changes to old save IDs.
+catalog.push(
+ ['SR','灰鋼','機甲環','圧軸',[6,5,3,3],[2,10,2,2],[2,3,8,3]],
+ ['SR','白霧','白銀環','霧走',[7,2,3,6],[3,5,4,5],[2,2,7,7]],
+ ['SSR','蒼嵐','旋風環','裂風軸',[10,2,2,6],[3,7,3,5],[2,2,8,6]],
+ ['SSR','黒曜獣','重鎧環','重力核',[10,4,2,2],[2,13,2,1],[2,3,11,2]],
+ ['SSR','閃光','鏡環','瞬軸',[9,1,3,7],[3,6,3,7],[2,2,8,7]],
+ ['SSR','深淵','引力環','虚芯',[6,4,6,3],[3,11,3,3],[2,3,12,3]],
+ ['SSR','蒼月','刃輪','双針',[10,2,3,5],[4,7,3,5],[3,2,8,6]],
+ ['SSR','雷皇','轟環','雷心',[11,2,3,5],[4,8,2,5],[2,3,9,6]],
+ ['SSR','斬界','断環','刃軸',[12,2,2,4],[5,8,2,3],[2,2,9,6]],
+ ['SSR','極夜','冥環','無音核',[9,4,4,3],[3,12,3,2],[2,4,10,3]],
+ ['SSR','星喰','星核環','天衡',[10,3,4,4],[3,10,4,3],[3,3,11,5]],
+ ['SSR','零界','終焉環','零軸',[13,3,4,6],[4,13,3,5],[3,4,13,6]]
+)
 const rank=catalog.map(v=>v[0])
 const names=labels.map((_,j)=>catalog.map(v=>v[j+1]))
 const stats=labels.map((_,j)=>catalog.map(v=>v[j+4]))
@@ -332,7 +362,19 @@ finishes.push(
  ['#bc8738','#5e4935','#f5ce70',8,6,1],
  ['#34476e','#acbad5','#778cd7',2,7,3],
  ['#a52739','#df9262','#f96635',6,11,3],
- ['#393643','#d5b678','#f4d190',6,10,2]
+ ['#393643','#d5b678','#f4d190',6,10,2],
+ ['#606a6c','#a5a8af','#839c91',7,5,0],
+ ['#c1cad2','#8c9a9e','#aacdd8',5,9,3],
+ ['#20798e','#b1d5e4','#205e89',3,15,3],
+ ['#252a2f','#8c969c','#803342',8,4,2],
+ ['#cba75e','#e5d9b6','#f4c65e',4,14,1],
+ ['#263341','#59858e','#4aa2a8',6,6,3],
+ ['#426d9f','#a1c6de','#d3e8f7',2,13,2],
+ ['#7863ac','#b2bad3','#9b66d9',5,12,1],
+ ['#a33f42','#cbd5d9','#e86758',3,16,2],
+ ['#171d36','#7885a9','#494f77',7,8,3],
+ ['#534f69','#c2b493','#c4915e',9,11,1],
+ ['#28232c','#b8b4c0','#de686f',4,17,3]
 )
 const point=(angle,r)=>[Math.cos(angle)*r,Math.sin(angle)*r]
 function linear(c,x,y,X,Y,...stops){
@@ -523,6 +565,8 @@ data.levels??=[{},{},{}]
 data.cleared??=0
 data.chips??=0
 data.cpuWins??=0
+data.arenaCurrent=Number.isInteger(data.arenaCurrent)?Math.min(40,Math.max(0,data.arenaCurrent)):0
+data.arenaBest=Math.max(data.arenaCurrent,Number.isInteger(data.arenaBest)?Math.min(40,Math.max(0,data.arenaBest)):0)
 const cpuPrize={win:250,loss:100,every:3,extra:250}
 function cpuMeter(bonus=false){
  const {win,extra,every}=cpuPrize, count=bonus?every:data.cpuWins%every
@@ -539,6 +583,64 @@ const foes=[
 ['夜空の騎士',Array(3).fill(17),180,'準々決勝。時間差の攻撃を見極めよう。'],
 ['不死鳥の翼',Array(3).fill(18),210,'準決勝。焔翼の一撃を見切れば、決勝はすぐそこだ。'],
 ['天頂の覇者',Array(3).fill(19),250,'ついに決勝。全身をSSRで固めた王者から、頂点の座を奪おう。']]
+// Forty fixed fights; the number in each row is the actual enemy rating.
+const arenaFoes=[
+ ['新人・港の風',[0,0,0],85,-1],
+ ['赤刃',[1,0,1],92,-1],
+ ['翠の番人',[2,2,2],100,-1],
+ ['月影の練習生',[6,6,6],108,-1],
+ ['紫電の挑戦者',[3,3,3],116,0],
+ ['重装の新人',[7,7,7],125,-1],
+ ['流星の走者',[8,3,6],134,1],
+ ['琥珀の壁',[9,7,9],144,2],
+ ['烈火の影',[1,9,4],154,1],
+ ['第一関門・ソル',[4,4,4],166,4],
+ ['潮流の猛者',[12,12,12],180,0],
+ ['火線の支配者',[13,13,13],194,1],
+ ['鋼の守衛',[14,14,14],209,2],
+ ['双雷',[15,15,15],224,3],
+ ['砂の支配者',[16,16,16],240,4],
+ ['夜霧の刺客',[17,17,17],254,5],
+ ['不死鳥・再臨',[18,18,18],268,6],
+ ['天頂の使者',[19,19,19],283,7],
+ ['オニキスの巨壁',[10,10,10],300,2],
+ ['第二関門・白金王',[11,11,11],320,7],
+ ['灰鋼の処刑人',[20,20,20],339,8],
+ ['白霧の幻影',[21,21,21],358,9],
+ ['蒼嵐の疾走者',[22,22,22],378,10],
+ ['黒曜の巨獣',[23,23,23],399,11],
+ ['閃光の剣士',[24,24,24],421,9],
+ ['深淵の観測者',[25,25,25],443,11],
+ ['蒼月の双刃',[26,26,26],465,10],
+ ['雷皇の衛士',[27,27,27],488,12],
+ ['斬界の案内人',[28,28,28],511,8],
+ ['第三関門・極夜',[29,29,29],535,12],
+ ['蒼嵐・真装',[22,24,27],558,10],
+ ['黒曜獣・装甲',[23,29,25],582,11],
+ ['閃光・超速',[24,22,26],607,9],
+ ['深淵・重力崩壊',[25,23,30],632,11],
+ ['蒼月・刃嵐',[26,28,24],660,10],
+ ['雷皇・天罰',[27,30,27],689,12],
+ ['斬界・絶剣',[28,26,31],719,8],
+ ['極夜・永凍',[29,31,29],750,12],
+ ['星喰・終末',[30,30,30],790,13],
+ ['最終王・零界',[31,31,31],850,14]
+]
+const inArena=()=>stage===-2
+const arenaRound=()=>Math.min(40,data.arenaCurrent+1)
+const arenaFoe=()=>arenaFoes[arenaRound()-1]
+const arenaPhase=n=>n<=10?'予選':n<=20?'精鋭戦':n<=30?'死闘':n<=39?'絶境':'最終決戦'
+const arenaReward=n=>({coins:100+15*n,chips:1+Math.floor((n-1)/8)})
+const arenaBonus=n=>n%10===0?{coins:50*n,chips:n/2}:null
+function chooseArena(){
+ if(running||data.arenaCurrent>=40)return
+ stage=-2;show(0)
+}
+function resetArena(){
+ if(running)return
+ if(data.arenaCurrent>0&&data.arenaCurrent<40&&!confirm('現在の連勝をリセットして第1戦からやり直しますか？'))return
+ data.arenaCurrent=0;save();show(4)
+}
 function choose(n){
 if(running||n>data.cleared||n>=foes.length)return
 stage=n;rival=n<0?[1,1,1]:foes[n][1];if(n>=0)selected=n;show(0)
@@ -710,7 +812,7 @@ function sell(j,k){
  dlg.close();selling=false;show(1,true)
 }
 function help(){
- dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。</p><small>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
+ dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。</p><small>闘技場では40連勝を目指せます。10連勝ごとに初到達報酬、敗北すると連勝数がリセットされます。<br>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
  dlg.showModal()
 }
 // Only the rotor telegraphs an attack. Projectiles exist only during active frames.
@@ -734,10 +836,22 @@ const hints=[
  '炎の通り道を避ける。浮き上がったら着地の直前に横へ動く。',
  '白く静止したら自分も停止。星が現れたら動き続ける。'
 ]
-const tones=['#78cdff','#ff8151','#e1edf7','#ae98ff','#ffd073','#b9caff','#ff633e','#f6e1ac']
+arts.push(
+ [['裂刃連射','fan',.96,1.38,22],['破砕突進','rush',.91,.61,25]],
+ [['残像跳躍','blink',.94,.82,24],['光槍列','lances',.86,1.4,21]],
+ [['双旋嵐','spiral',.92,1.55,20],['逆流刃','fan',.87,1.32,23]],
+ [['重力井戸','vortex',1.03,1.18,29],['地裂波','quake',.95,1.28,27]],
+ [['雷槍輪','lances',.9,1.46,25],['断絶波','quake',.98,1.32,30]],
+ [['星喰の環','eclipse',1.04,1.55,32],['星核の収束','vortex',1.04,1.28,34]],
+ [['断界の連環','cataclysm',.99,1.75,37],['零式・静止反転','zero',1.08,1.6,39]]
+)
+hints.push('広がる刃の隙間を抜け、突進を横にかわす。','瞬間移動後の衝撃に注意。光槍の間を抜ける。','回転する弾と扇状の刃を見切る。','吸引に逆らい、波の間を抜ける。','連続する光槍と衝撃波を避ける。','拡大・収縮する環を見切れ。吸引の後は離れる。','連続する環と刃を避ける。静止後の狙撃にも注意。')
+const tones=['#78cdff','#ff8151','#e1edf7','#ae98ff','#ffd073','#b9caff','#ff633e','#f6e1ac','#d1dbe9','#fff0be','#7de1de','#d98cbb','#bca9ff','#ef787a','#f6dce6']
+const arenaPressure=()=>inArena()?Math.max(0,(arenaRound()-20)/20):0
 let turn=0
 function startArt(a,b){
- const [name,kind,wind,duration,damage]=arts[pattern][turn++%2]
+ const [name,kind,baseWind,duration,baseDamage]=arts[pattern][turn++%2]
+ const pressure=arenaPressure(),wind=baseWind*(1-.30*pressure),damage=Math.round(baseDamage*(1+.34*pressure))
  move={name,kind,wind,duration,damage,t:-wind,x:a.x,y:a.y,bx:b.x,by:b.y,dir:Math.atan2(a.y-b.y,a.x-b.x),shots:[],count:0,hits:0,lock:0}
  b.vx=b.vy=0
  tip.textContent=name
@@ -755,7 +869,7 @@ function enemyTurn(dt,a,b){
  }
  const m=move
  if(m.rest){
-  if((m.left-=dt)<=0){move=null;strike=1.4-pattern*.075;tip.textContent='相手の動きを観察しよう'}
+  if((m.left-=dt)<=0){move=null;strike=inArena()?Math.max(.36,1.4-.64*arenaPressure()-.045*pattern):1.4-pattern*.075;tip.textContent='相手の動きを観察しよう'}
   return
  }
  b.vx=b.vy=0;m.t+=dt
@@ -772,7 +886,7 @@ function enemyTurn(dt,a,b){
  }
  const shot=(x,y,angle,speed,r,bend=0)=>m.shots.push({x,y,angle,speed,r,bend})
  if(t<0){
-  if(k==='magnet')radial(-1.65)
+  if(k==='magnet')radial(-1.65);if(k==='vortex')radial(-2.5);if(k==='blink'&&t<-.48){m.x=a.x;m.y=a.y}
   if(k==='gun'){b.vx=-.65*Math.cos(dir);b.vy=-.65*Math.sin(dir)}
   if(k==='guard'&&gap<.335&&((a.vx*(b.x-a.x)+a.vy*(b.y-a.y))/gap)>.45)m.counter=true
   if(k==='dive'&&t<-.52){m.x=a.x;m.y=a.y}
@@ -830,13 +944,54 @@ function enemyTurn(dt,a,b){
     shot(x,y,Math.atan2(m.y-y,m.x-x),Math.hypot(m.x-x,m.y-y)/.9,.064)
    }
   }
+ }else if(k==='fan'){
+  if(m.count<3&&t>=m.count*.30){
+   const orientation=toward()
+   for(let j=-2;j<=2;j++)shot(b.x,b.y,orientation+j*.34,1.85,.065)
+   m.count++
+  }
+ }else if(k==='blink'){
+  if(!m.count++){b.x=m.x*.91;b.y=m.y*.91}
+  if(t<.24&&dist(b.x,b.y)<.33)hit()
+  if(t>.32&&!m.released){m.released=true;for(let j=0;j<8;j++)shot(b.x,b.y,j*tau/8,1.45,.067)}
+ }else if(k==='lances'){
+  if(m.count<3&&t>=m.count*.42){
+   const angle=dir+(m.count-1)*.52
+   for(let j=-2;j<=2;j++){
+    if(j===(m.count%3)-1)continue
+    shot(-Math.cos(angle)*.92-Math.sin(angle)*j*.31,-Math.sin(angle)*.92+Math.cos(angle)*j*.31,angle,2.3,.075)
+   }
+   m.count++
+  }
+ }else if(k==='spiral'){
+  if(m.count<8&&t>=m.count*.16){
+   for(let j=0;j<3;j++)shot(b.x,b.y,dir+m.count*.76+j*tau/3,1.38,.071,.25)
+   m.count++
+  }
+ }else if(k==='vortex'){
+  if(t<m.duration*.58)radial(-5.2)
+  if(t>=m.duration*.58&&!m.released){m.released=true;if(gap<.49)hit();radial(65)}
+  if(m.released)m.radius=(t-m.duration*.58)*1.7
+ }else if(k==='quake'){
+  m.radius=(t%(.65))*1.7
+  if(Math.abs(gap-m.radius)<.065&&m.radius>.05)hit(m.damage,2)
+ }else if(k==='cataclysm'){
+  m.radius=(t%.59)*1.65
+  if(m.radius>.09&&Math.abs(Math.hypot(a.x,a.y)-m.radius)<.06)hit(m.damage,2)
+  if(m.count<3&&t>.22+m.count*.48){for(let j=-2;j<=2;j++)shot(b.x,b.y,toward()+j*.29,1.95,.061);m.count++}
+ }else if(k==='zero'){
+  if(t<dt&&Math.hypot(a.vx,a.vy)>.19)hit(m.damage,2)
+  if(m.count<3&&t>.38+m.count*.37){shot(b.x,b.y,toward(),2.65,.10);m.count++}
+ }else if(k==='eclipse'){
+  m.radius=t<.76?.07+t*1.17:.96-(t-.76)*1.08
+  if(Math.abs(Math.hypot(a.x,a.y)-m.radius)<.068)hit(m.damage,2)
  }
  for(const q of m.shots){
   q.angle+=q.bend*dt;q.x+=Math.cos(q.angle)*q.speed*dt;q.y+=Math.sin(q.angle)*q.speed*dt
-  if(dist(q.x,q.y)<q.r+.087)hit(m.damage,k==='gun'||k==='stars'?2:1)
+  if(dist(q.x,q.y)<q.r+.087)hit(m.damage,['gun','stars','fan','lances','spiral','blink','cataclysm','zero'].includes(k)?2:1)
  }
  if(t>=m.duration){
-  move={rest:true,left:1.01-.035*pattern}
+  move={rest:true,left:inArena()?Math.max(.34,.95-.45*arenaPressure()):1.01-.035*pattern}
   b.vx=b.vy=0
   tip.textContent=(m.hits?'':'回避成功　')+'反撃のチャンス'
  }
@@ -853,9 +1008,9 @@ function drawMove(){
  if(m.rest){glow(b.x,b.y-.19,.026,blue)}
  else if(t<0){
   const f=1+t/m.wind
-  const n=[1,3,5,4,7,2,6,8][pattern]
+  const n=[1,3,5,4,7,2,6,8,5,2,6,7,8,10,12][pattern]
   for(let i=0;i<n;i++){
-   const angle=i*tau/n+(k==='still'?0:m.dir+f*f*(turn%2?3:-6))
+   const angle=i*tau/n+((k==='still'||k==='zero')?0:m.dir+f*f*(turn%2?3:-6))
    const r=.196+.035*Math.sin(f*pi)
    glow(b.x+r*Math.cos(angle),b.y+r*Math.sin(angle),.017+.019*f,c)
   }
@@ -865,10 +1020,12 @@ function drawMove(){
    const d=m.dir+.62+i*tau/3+t/m.duration*4.7
    glow(b.x+.455*Math.cos(d),b.y+.455*Math.sin(d),.081)
   }
-  if(k==='wave'||k==='sun'){
-   if(k==='wave')g.translate(b.x,b.y)
-   circle(g,m.radius||.001,c,.025)
+  if(['wave','sun','quake','eclipse','vortex','cataclysm'].includes(k)&&m.radius){
+   g.save();if(['wave','quake','vortex'].includes(k))g.translate(b.x,b.y)
+   circle(g,m.radius,c,.025);g.restore()
   }
+  if(k==='blink'&&t<.24)glow(b.x,b.y,.15)
+  if(k==='vortex'&&!m.released)for(let j=0;j<9;j++){const d=t*8+j*tau/9;glow(b.x+Math.cos(d)*.32,b.y+Math.sin(d)*.32,.025)}
   if(k==='shadow')glow(t<.45?m.x:m.x2,t<.45?m.y:m.y2,.12)
   if(k==='wind'||k==='still'||k==='magnet'||k==='guard'||k==='dive'){
    for(let i=0;i<22;i++){
@@ -899,8 +1056,42 @@ function aura(p,r,t,tilt){
  })
  g.restore()
 }
+function arenaRewardsUI(n){
+ const {coins,chips}=arenaReward(n),bonus=arenaBonus(n)
+ return '勝利報酬　<span class="coin">C</span> '+coins+'　/　チップ '+chips+(bonus&&data.arenaBest<n?' ＋ 初到達ボーナス':'')
+}
+function arenaSummary(){
+ const n=arenaRound(),[name,b,rating,pat]=arenaFoe(),done=data.arenaCurrent>=40
+ const track=Array.from({length:40},(_,i)=>'<span class="'+(i<data.arenaCurrent?'done ':i===data.arenaCurrent?'now ':'')+((i+1)%10===0?'milestone':'')+'">'+(i+1)+'</span>').join('')
+ panel.innerHTML='<section><h1>闘技場</h1><p>40連勝への挑戦。勝つたびに相手が強くなる。</p><div class="arenaRecord"><div><b>'+data.arenaCurrent+' / 40</b><small>現在の連勝</small></div><div><b>'+data.arenaBest+'</b><small>最高連勝記録</small></div></div><div class="arenaTrack" aria-label="連勝進捗">'+track+'</div>'+
+ (done?'<h2 class="arenaTitle">40連勝 完全制覇</h2><p>最終王・零界を撃破！ 最高記録は保存されています。</p><button class="primary" onclick="resetArena()">最初から再挑戦</button>':
+ '<section class="enemy"><div id="model"></div><div><em>第 '+n+' 戦　'+arenaPhase(n)+'</em><h2>'+name+'</h2><small>戦力 '+rating+'　/　自分 '+overall(data.build)+'</small>'+(pat>=0?'<p class="moveInfo">'+arts[pat].map(v=>v[0]).join(' ／ ')+'</p>':'<p>通常戦</p>')+'</div></section><div class="arenaReward">'+arenaRewardsUI(n)+'</div><button class="primary" onclick="chooseArena()">'+(data.arenaCurrent?'挑戦を続ける':'第1戦に挑戦')+'</button>')+
+ '<div class="rule"><h3>ルール</h3>敗北で連勝は0に戻る。最高記録と獲得報酬は残ります。試合ごとに体力全回復。途中でカスタムやガチャに移動しても連勝は維持されます。10・20・30・40連勝の初到達で追加報酬。'+(data.arenaCurrent>0&&data.arenaCurrent<40?'<button class="textBtn" onclick="resetArena()">連勝をリセット</button>':'')+'</div></section>'
+ if(!done)$('#model').append(topArt(b))
+}
+function applyArenaResult(win){
+ const n=arenaRound(),oldBest=data.arenaBest,reward=arenaReward(n)
+ const bonus=win&&n>oldBest?arenaBonus(n):null
+ const coins=win?reward.coins+(bonus?.coins||0):30
+ const chips=win?reward.chips+(bonus?.chips||0):0
+ data.arenaCurrent=win?n:0
+ data.arenaBest=Math.max(oldBest,data.arenaCurrent)
+ data.money+=coins;data.chips+=chips
+ return {n,coins,chips,bonus,oldBest}
+}
+function finishArena(win){
+ const {n,coins,chips,bonus,oldBest}=applyArenaResult(win)
+ save()
+ for(let k of nav.children)k.disabled=false
+ const clear=win&&n===40
+ dlg.innerHTML='<h1>'+(clear?'ARENA MASTER':win?'VICTORY':'DEFEAT')+'</h1><h2>'+(clear?'40連勝 完全制覇！':win?n+'連勝達成！':'第'+n+'戦で敗北')+'</h2><p>最高記録 '+data.arenaBest+'連勝'+(win&&n>oldBest?'　NEW BEST':'')+'</p><p>獲得 '+coins+' C　'+(chips?'強化チップ ＋'+chips:'')+'</p>'+(bonus?'<p class="unique">初到達ボーナス ＋'+bonus.coins+' C / チップ '+bonus.chips+'</p>':'')+(!win?'<p>連勝は0に戻りました。獲得した報酬はそのままです。</p>':'')+
+ '<button class="primary" onclick="dlg.close();show(4)">'+(clear?'記録を見る':win?'次の挑戦へ':'闘技場へ戻る')+'</button><div class="row"><button class="sub" onclick="dlg.close();show(1)">カスタム</button><button class="sub" onclick="dlg.close();show(2)">ガチャ</button></div>'
+ if(clear)show(4);else ready()
+ dlg.showModal()
+}
 function finish(win){
 running=false;document.documentElement.classList.remove("playing")
+if(inArena()){finishArena(win);return}
 const storyMode=stage>=0, first=storyMode&&win&&stage===data.cleared
 if(!storyMode&&win)data.cpuWins++
 const bonus=!storyMode&&win&&data.cpuWins%cpuPrize.every===0
@@ -935,7 +1126,7 @@ if(!storyMode){
 dlg.showModal();ready()
 }
 
-nav.innerHTML=['CPU戦','カスタム','ガチャ','ストーリー'].map((n,i)=>'<button onclick="'+(i===0?'choose(-1)':'show('+i+')')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+['M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 4 4M14 8l4-4 3-1-1 4-4 4M9 14l-4 4m-2-4 7 7m-4-3-4 4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M6 21a5.6 5.6 0 0 1-3-9L12 3a6 6 0 0 1 9 8l-9 9a6 6 0 0 1-6 1ZM7 8l9 9M14 6l2-1','M12 20Q6 16 2 18V4Q7 2 12 6Q17 2 22 4V18Q16 16 12 20V6'][i]+'"/></svg>'+n+'</button>').join('')
+nav.innerHTML=['CPU戦','カスタム','ガチャ','ストーリー','闘技場'].map((n,i)=>'<button onclick="'+(i===0?'choose(-1)':'show('+i+')')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+['M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 4 4M14 8l4-4 3-1-1 4-4 4M9 14l-4 4m-2-4 7 7m-4-3-4 4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M6 21a5.6 5.6 0 0 1-3-9L12 3a6 6 0 0 1 9 8l-9 9a6 6 0 0 1-6 1ZM7 8l9 9M14 6l2-1','M12 20Q6 16 2 18V4Q7 2 12 6Q17 2 22 4V18Q16 16 12 20V6','M5 3h14v4a7 7 0 0 1-14 0zM5 5H2v3a4 4 0 0 0 4 4M19 5h3v3a4 4 0 0 1-4 4M12 14v5M7 21h10'][i]+'"/></svg>'+n+'</button>').join('')
 function circle(c,r,f,w=0,a=0,b=tau){c.beginPath();c.arc(0,0,r,a,b);if(w){c.lineWidth=w;c.strokeStyle=f;c.stroke()}else{c.fillStyle=f;c.fill()}}
 function poly(c,pts,f,s){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=f;c.fill();if(s){c.strokeStyle=s;c.lineWidth=1.6;c.stroke()}}
 let W,H,X,Y,R,S,stadium=null
@@ -944,25 +1135,26 @@ window.onresize=resize
 let actors=[],fx=[],last=0,age=0,cool=0
 function ready(){
 turn=0;move=null;age=0;notes=[];mark=null;start.hidden=false;pad.hidden=true;C.style.touchAction=''
-const regular=stage<0
-const tier=types[data.tier]
+const arenaMode=inArena(),regular=stage===-1
+const tier=types[data.tier],challenger=arenaMode?arenaFoe():null
 if(regular)rival=tier[1]
-pattern=regular?tier[3]:stage
+else if(arenaMode)rival=challenger[1]
+pattern=arenaMode?challenger[3]:regular?tier[3]:stage
 targeting=false;skill=currentSkill();spent=false;burst=null;skillUI()
 $('#guide').hidden=false
-const level=regular?tier[2]:foes[stage][2]
+const level=arenaMode?challenger[2]:regular?tier[2]:foes[stage][2]
 actors=[data.build,rival].map((b,i)=>{
  const [a,d,s,mobility]=power(b,!i,i?level:undefined)
  return {loss:0,shock:0,contact:false,coast:0,parts:b,art:makeRotor(b),a,d,s,pace:1+(mobility-10)*.018,x:i?.49:-.49,y:i?-.13:.13,vx:0,vy:0,h:100,angle:0,color:i?red:blue,trail:[]}
 })
 $('.side:first-child small').textContent='PLAYER  ·  '+overall(data.build)
 you.textContent=names[0][data.build[0]];cpu.textContent=names[0][rival[0]];fx=[]
-start.textContent='バトル開始';start.disabled=false
-$('.side:last-child small').textContent=regular?(data.tier?tier[0]+' ＋'+tier[4]+' C':'CPU'):'STAGE 0'+(stage+1)
+start.textContent=arenaMode?'第'+arenaRound()+'戦 開始':'バトル開始';start.disabled=arenaMode&&data.arenaCurrent>=40
+$('.side:last-child small').textContent=arenaMode?'闘技場 '+arenaRound()+'/40':regular?(data.tier?tier[0]+' ＋'+tier[4]+' C':'CPU'):'STAGE 0'+(stage+1)
 $('.side:last-child small').textContent+='  ·  '+level
-$('#rewards').hidden=!regular
-$('#rewards').innerHTML=regular?cpuMeter():''
-tip.textContent=regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
+$('#rewards').hidden=!regular&&!arenaMode
+$('#rewards').innerHTML=arenaMode?'<div class="arenaReward">'+data.arenaCurrent+'連勝中　｜　最高 '+data.arenaBest+'　｜　'+arenaRewardsUI(arenaRound())+'</div>':regular?cpuMeter():''
+tip.textContent=arenaMode?challenger[0]+'　｜　'+(pattern>=0?'相手の動きを見切ろう':'電撃壁に注意'):regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
 $('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':''
 resize()
 }
@@ -1021,7 +1213,7 @@ function drawRotor(p,size,t){
   circle(g,size*(1.03+(p.brakeRing-age)*1.8),'#d8ffff',2)
   g.restore()
  }
- const a=(p===actors[1]&&move?.kind==='still'?0:running?p.angle:t*.43),tilt=running?.82:.75
+ const a=(p===actors[1]&&['still','zero'].includes(move?.kind)?0:running?p.angle:t*.43),tilt=running?.82:.75
  g.save();g.scale(1,tilt);g.translate(0,size*.2)
  g.shadowColor='#000';g.shadowBlur=size*.26;circle(g,size*.88,'#000b');g.restore()
  g.save();g.scale(1,tilt)
@@ -1032,7 +1224,7 @@ function drawRotor(p,size,t){
  if(p===actors[1]&&move&&!move.rest&&move.t<0){
   const f=1+move.t/move.wind,k=move.kind
   if(k==='dive')g.translate(0,-size*f*1.3)
-  if(k==='guard'||k==='still')g.scale(1+.12*f,1-.22*f)
+  if(k==='guard'||k==='still'||k==='zero')g.scale(1+.12*f,1-.22*f)
   else g.translate(size*.05*f*Math.sin(age*66),0)
  }
  g.scale(size/100,size/100)
@@ -1080,8 +1272,9 @@ function resolveWall(p){
  if(!electricContact(p)||p.contact)return
  p.contact=true
  if(p.shock>0)return
- p.h-=shockDamage;p.loss+=shockDamage;p.shock=.9
- notes.push({x:p.x,y:p.y,life:.66})
+ const damage=inArena()&&p===actors[1]?Math.round(shockDamage*(1-.5*arenaPressure())):shockDamage
+ p.h-=damage;p.loss+=damage;p.shock=.9
+ notes.push({x:p.x,y:p.y,life:.66,damage})
  // Return the top towards the arena so it cannot get pinned on a live rail.
  const push=Math.max(0,.94-.7*speed)
  p.vx-=nx*push;p.vy-=ny*push
@@ -1168,7 +1361,7 @@ function validateSave(raw){
   raw=raw.save
  }
  const ok=(v)=>{if(!v)throw Error('セーブデータが壊れているか、対応していない形式です。')}
- const part=k=>whole(k,0,catalog.length-1)
+ const part=k=>whole(k,0,collectibleCount-1)
  ok(shapeObject(raw)&&whole(raw.money)&&Array.isArray(raw.owned)&&raw.owned.length===3&&Array.isArray(raw.build)&&raw.build.length===3)
  const owned=raw.owned.map(list=>{
   ok(Array.isArray(list)&&list.length>0&&list.every(part))
@@ -1176,9 +1369,10 @@ function validateSave(raw){
  })
  ok(raw.build.every((k,j)=>part(k)&&owned[j].includes(k)))
  const result={money:raw.money,owned,build:raw.build.slice()}
- for(const [key,max] of [['cleared',8],['chips',Number.MAX_SAFE_INTEGER],['cpuWins',Number.MAX_SAFE_INTEGER],['tier',2]]){
+ for(const [key,max] of [['cleared',8],['chips',Number.MAX_SAFE_INTEGER],['cpuWins',Number.MAX_SAFE_INTEGER],['tier',2],['arenaCurrent',40],['arenaBest',40]]){
   if(raw[key]!==undefined){ok(whole(raw[key],0,max));result[key]=raw[key]}
  }
+ if(result.arenaCurrent!==undefined&&result.arenaBest!==undefined)ok(result.arenaCurrent<=result.arenaBest)
  for(const key of ['played','splitDrops','gyro']){
   if(raw[key]!==undefined){ok(typeof raw[key]==='boolean');result[key]=raw[key]}
  }
@@ -1275,9 +1469,9 @@ window.addEventListener('keydown',e=>{
  if(i>=0){e.preventDefault();if(!e.repeat)pad.querySelectorAll('button')[i].click()}
 })
 start.onclick=()=>{
- if(running)return
+ if(running||inArena()&&data.arenaCurrent>=40)return
  document.documentElement.classList.add("playing");resize()
- gyro.hold=false;running=true;age=cool=elapsed=0;strike=stage<0?2.4:1.8;start.hidden=true;pad.hidden=false;C.style.touchAction='none'
+ gyro.hold=false;running=true;age=cool=elapsed=0;strike=inArena()?1.8-.65*arenaPressure():stage<0?2.4:1.8;start.hidden=true;pad.hidden=false;C.style.touchAction='none'
  let [a,b]=actors
  aim(a,b,.6);aim(b,a,1.05)
  $('#guide').hidden=true;data.played=true;skillUI()
@@ -1306,8 +1500,8 @@ function step(dt){
  }else if(move?.rest){
  b.vx*=.94;b.vy*=.94
  }else if(!move&&!p.coast){
- let d=Math.hypot(a.x-b.x,a.y-b.y)||1,speed=(stage<0?.91:1+.03*stage)*b.pace
- const offset=pattern<0?0:[0,.64,0,-.45,.58,-.72,.38,.5][pattern]*(turn%2?-1:1)
+ let d=Math.hypot(a.x-b.x,a.y-b.y)||1,speed=(inArena()?(.98+.47*arenaPressure()):stage<0?.91:1+.03*stage)*b.pace
+ const offset=pattern<0?0:[0,.64,0,-.45,.58,-.72,.38,.5][pattern%8]*(turn%2?-1:1)
  const pursuit=Math.atan2(a.y-b.y,a.x-b.x)+offset
  b.vx+=(Math.cos(pursuit)*speed-b.vx)*dt*2.9
  b.vy+=(Math.sin(pursuit)*speed-b.vy)*dt*2.9
@@ -1330,7 +1524,7 @@ function step(dt){
  if(v>0){
  const impact=Math.max(0,k*(q.vx*n+q.vy*m))
  if(p===a&&!move?.rest&&counter())continue
- p.h-=(move?.rest?(p===a?0:1.35):1)*(3.3+impact*(q===a?(stage<0?4:3.1):(stage<0?1.7:2.1)))*q.a/p.d
+ p.h-=(move?.rest?(p===a?0:1.35):1)*(3.3+impact*(q===a?(stage===-1?4:3.1):(stage===-1?1.7:2.1)))*q.a/p.d
  }
  }
  if(v>0){
@@ -1366,8 +1560,9 @@ function show(i,keepPosition=false){
  page=i;if(i!==1||!keepPosition)selling=false
  if(!keepPosition)window.scrollTo(0,0)
  save();fight.hidden=i!==0;panel.hidden=!i
- ;[...nav.children].forEach((b,j)=>b.className=(i===0&&stage>=0?3:i)===j?'active':'')
+ ;[...nav.children].forEach((b,j)=>b.className=(i===0?(inArena()?4:stage>=0?3:0):i)===j?'active':'')
  if(i===3)story()
+ else if(i===4)arenaSummary()
  else if(i===0)ready()
  else if(i===1)customize()
  else gacha()
@@ -1389,9 +1584,9 @@ function customize(){
  const b=data.build,vals=power(b,true)
  panel.innerHTML='<section class="workshop"><div class="overview"><div id="model"></div><div class="info"><h1>'+names[0][b[0]]+'</h1><small>戦力 '+overall(b)+'</small>'+numbers(vals)+'</div></div>'+
  '<div class="slots">'+b.map((k,j)=>'<button class="'+(j===slot?'selected':'')+'" onclick="slot='+j+';show(1,true)"><small>'+labels[j]+'　'+levelText(levelOf(j,k),k)+'</small>'+names[j][k]+'<small class="source '+(exclusive(k)?'unique':'')+'">'+origin(k)+'</small></button>').join('')+'</div>'+
- (selling?'':training(slot,b[slot]))+skillMenu()+'<div class="row between"><h2>'+labels[slot]+'パーツ</h2><small>レア順　'+data.owned[slot].length+' / '+catalog.length+'</small><button class="sub sell" onclick="selling=!selling;show(1,true)">'+(selling?'売却を終了':'パーツ売却')+'</button></div>'+(selling?'<p>手放すパーツを選択。装着中のものは売れません。</p>':'')+
+ (selling?'':training(slot,b[slot]))+skillMenu()+'<div class="row between"><h2>'+labels[slot]+'パーツ</h2><small>レア順　'+data.owned[slot].length+' / '+collectibleCount+'</small><button class="sub sell" onclick="selling=!selling;show(1,true)">'+(selling?'売却を終了':'パーツ売却')+'</button></div>'+(selling?'<p>手放すパーツを選択。装着中のものは売れません。</p>':'')+
  '<div id="list"></div><p>パーツを選んで装着。機動が高いほど素早く動けて、次の操作までの時間が短くなります。</p>'+
- '<button class="primary" onclick="show(0)">'+(stage>=0?'ステージ '+(stage+1)+' へ':'CPU戦へ')+'</button></section>'
+ '<button class="primary" onclick="show(inArena()?4:0)">'+(inArena()?'闘技場へ':stage>=0?'ステージ '+(stage+1)+' へ':'CPU戦へ')+'</button></section>'
  $('#model').append(topArt(b))
  for(let k of inventory(slot)){
   const e=document.createElement('button'),lv=levelOf(slot,k),on=b[slot]===k
