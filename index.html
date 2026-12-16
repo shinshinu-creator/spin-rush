@@ -1,0 +1,1467 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e11">
+<title>SPIN RUSH — コマバトル</title>
+<style>:root{color-scheme:dark;--bg:#0c0e11;--fg:#eff1f2;--faint:#a3abb3;--line:#2d3339;--box:#171b20;--accent:#7de1de;--gold:#edc885}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:500 16px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button{border:0;color:inherit;background:none;cursor:pointer;touch-action:manipulation;line-height:1.4;font-family:inherit;font-weight:600;font-size:15px;transition:background-color .15s,border-color .15s,transform .12s;-webkit-tap-highlight-color:transparent}
+button:hover{filter:brightness(1.09)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.43;cursor:default}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+header,nav,.row,button,.cash,.logo,.prizes,.progress,.showrow,.rates,.draws{display:flex;align-items:center;justify-content:center;gap:10px}
+header{height:76px;justify-content:space-between;padding:0 max(4%,(100vw - 1240px)/2);border-bottom:1px solid #ffffff14;background:#101216}
+.logo{font:italic 900 22px Arial;letter-spacing:-1px;gap:0}
+.logo span{color:var(--accent)}
+svg{width:19px;height:19px}
+.logo svg{width:35px;height:35px;margin-right:11px;color:var(--accent)}
+nav,nav button{height:100%}
+nav button{min-width:98px;padding:0 16px;color:#abb3b9;font-size:14px}
+nav button:last-child{order:-1}
+nav button:first-child{order:-2}
+nav .active{color:var(--accent);box-shadow:inset 0 -2px}
+.cash{padding:7px 14px;background:#191c21;border:1px solid #2d3137;border-radius:100px;font:600 16px Arial;min-width:98px}
+.coin{display:inline-grid;place-items:center;width:19px;height:19px;border:1.5px solid var(--gold);box-shadow:inset 0 0 0 2px #191c21;color:var(--gold);border-radius:50%;font:700 12px Arial}
+main{min-height:calc(100svh - 76px);background:radial-gradient(ellipse at center 33%,#1a1e24,transparent 72%)}
+#fight{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:inherit;padding:24px 0 20px;overflow:hidden}
+.hud{display:grid;grid-template-columns:1fr 110px 1fr;width:min(91%,960px);align-items:center}
+.vs{font:italic 600 24px Arial;text-align:center;letter-spacing:-1px;color:#91979e}
+.side{color:var(--c)}
+.side:last-child{text-align:right}
+.side b{font-size:clamp(16px,2vw,23px);font-weight:600;color:var(--fg);letter-spacing:.02em}
+.side small,em{letter-spacing:.16em;font:600 12px/1.45 Arial;display:block;margin-bottom:3px;color:var(--c,var(--accent))}
+.bar{background:#353c43;margin:10px 0 4px;height:5px;border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c);border-radius:4px}
+.side:last-child i{margin-left:auto}
+#arena{display:block;width:min(100%,1280px);height:clamp(252px,calc(100svh - 365px),730px);margin:10px 0}
+.primary,.sub,.cycle{border-radius:12px}
+.primary{color:#0b191b;background:var(--accent);width:min(350px,88vw);height:56px;font-size:17px;letter-spacing:.04em;font-weight:700}
+.sub,.cycle{background:#22272d;border:1px solid #373d44;min-height:44px;padding:10px 16px}
+p{color:#aab2bb;font-size:14px;text-align:center;margin:14px 0 0;line-height:1.65}
+small{font-size:13px;color:var(--faint);font-weight:500;line-height:1.5}
+#rewards{margin-bottom:14px}
+.prizes{gap:15px;color:#c1c7cd;font-size:14px;min-height:27px}
+.prizes strong,.progress{display:flex;align-items:center;gap:6px}
+.prizes b,.prizes strong{color:var(--gold);font-weight:600}
+.progress{gap:4px}
+.progress i{width:15px;height:5px;border-radius:6px;background:#393f47}
+.progress .earned{background:var(--gold)}
+#pad{position:relative;padding-bottom:8px;gap:6px}
+#pad:after{content:"";position:absolute;bottom:0;left:0;height:2px;width:var(--fill,100%);background:var(--accent)}
+#pad button{width:min(17vw,76px);height:48px;border:1px solid #424a52;background:#242a31;border-radius:11px;font:500 26px Arial;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#pad button:active{background:#335759}
+#pad button:nth-child(3){font-size:14px;color:var(--accent)}
+#panel,dialog{text-align:center}
+#panel{max-width:840px;margin:auto;padding:32px 22px max(32px,env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:.025em}
+h1{font-size:25px}h2{font-size:20px}h3{font-size:16px}
+#panel .primary,dialog .primary{margin:20px auto 0}
+.between{justify-content:space-between}
+.overview,.enemy{display:flex;align-items:center;gap:30px;text-align:left;justify-content:center}
+#model{flex:0 1 310px}
+#model canvas,#example canvas{width:100%;display:block;height:auto}
+.info{flex:1}
+.numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.numbers small,.numbers b{display:block}
+.numbers b{font:500 24px/1.45 Arial;color:#edf3f6}
+.slots,.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px auto 26px}
+.slots button,.card,.item,.route button{background:var(--box);border:1px solid var(--line);border-radius:12px}
+.slots button,.card{padding:14px 2px;display:block;font-size:15px}
+.slots small,.card small{display:block;margin-bottom:4px}
+.slots .selected,.item.selected,.route .chosen{border-color:var(--accent);background:#162929}
+.selected small,.chosen small,.equipped{color:var(--accent)}
+#list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.item{padding:12px 18px 12px 10px;text-align:left;gap:15px}
+.item canvas{width:29%}
+.itemBody{flex:1}
+.itemBody>b{display:block;margin:3px 0;font-size:16px}
+.item .numbers{margin-top:6px}
+.item .numbers small{color:var(--faint);font-size:12px}
+.item .numbers b{font-size:16px}
+.grade{font:600 13px Arial;color:var(--tone);letter-spacing:.03em}
+.route{display:grid;grid-template-columns:repeat(8,1fr);gap:7px;margin:22px auto 12px}
+.route button{flex-direction:column;padding:10px 0;font-size:18px;gap:3px}
+.route .chosen{color:var(--accent)}
+.enemy{color:#c3cad0;font-size:15px;max-width:620px;margin:auto}
+.enemy h2{color:var(--fg);margin:4px 0 8px}
+.enemy+.numbers{max-width:480px;margin:12px auto 24px}
+.gacha{max-width:540px;margin:auto}
+.showcase{margin:22px auto 12px;background:radial-gradient(ellipse at 50% 35%,#30373e,#181c20 69%);border:1px solid #ffffff13;border-radius:18px;padding:16px 22px 20px}
+.showrow{justify-content:space-between}
+#sampleName{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 1px}
+#sampleName .grade{font-size:16px}
+.cycle{padding:0;border:1px solid #484e56;background:#ffffff06;font:400 30px Arial;width:44px;height:44px;border-radius:50%;flex-shrink:0}
+#example{width:min(100%,310px);min-width:0}
+.rates{color:#c5d1db;gap:24px;font:600 14px Arial;margin:20px auto}
+.rates span:nth-child(2){color:#beb2ff}
+.rates span:last-child{color:#efc57e}
+.draws button,.draws .primary{flex:1;min-height:58px;margin:0!important;font-size:16px;white-space:nowrap;gap:12px}
+.draws button span{display:flex;align-items:center;gap:4px;font-size:14px}
+.draws .coin{box-shadow:none;width:16px;height:16px;border-color:currentColor;color:inherit;font-size:10px}
+.rule{margin-top:20px;border-top:1px solid #333a40;padding:18px 0 4px;text-align:left;font-size:14px;line-height:1.8;color:#b6bec6}
+.rule h3{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;color:var(--fg)}
+.rule h3 span{font-size:13px;color:var(--accent)}
+.textBtn{margin:14px auto 0;padding:8px 14px;color:var(--accent);font-size:14px}
+dialog{max-height:92svh;overflow:auto;color:var(--fg);border-radius:18px;background:#14181d;border:1px solid #333941;width:min(94vw,440px);padding:26px 18px;margin:auto}
+dialog:has(.multi){width:min(96vw,570px)}
+dialog::backdrop{background:#07090cce;backdrop-filter:blur(8px)}
+dialog h1{color:var(--accent);font:600 italic 32px Arial;margin-bottom:12px}
+dialog .primary{width:100%;margin-bottom:10px}
+dialog .prizes{margin:16px auto 0}
+#loot canvas{width:150px}
+#results{display:grid;gap:8px;margin:16px 0}
+#results button{background:#1f242b;border:1px solid #343a42;border-radius:10px;padding:9px;animation:pop .27s backwards}
+@keyframes pop{from{transform:translateY(9px);opacity:0}}
+#results small,#results b{display:block}
+#results .gain{color:var(--accent);font-weight:500}
+.muted{color:var(--faint)}
+.multi{grid-template-columns:1fr 1fr}
+.multi button{font-size:14px;text-align:left;justify-content:start}
+.multi canvas{width:30%}
+.multi .gain,.multi .muted{font-size:12px;white-space:nowrap}
+.single button{flex-direction:column;gap:0}
+.single button>div{width:92%}
+.single canvas{width:min(56vw,220px)}
+.single b{font-size:20px;margin:6px 0}
+.single .numbers b{margin:0}
+.equipBtn{margin:16px 0 4px;padding:12px;border-radius:10px;background:var(--accent);color:#111}
+.selectHint{margin:4px auto 16px}
+.charge{width:80px;height:80px;margin:38px auto;border:2px solid #323b40;border-top-color:var(--accent);border-radius:50%;animation:spin .75s infinite ease-in-out}
+@keyframes spin{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+@media(max-width:930px){nav button{padding:0 9px;min-width:0}header{padding:0 3%}}
+@media(max-width:760px){
+ header{height:104px;flex-wrap:wrap;padding:8px 4% 0;gap:3px}
+ .logo{font-size:20px}.logo svg{width:29px;height:29px;margin-right:8px}
+ .cash{padding:6px 11px;min-width:88px;font-size:15px}
+ nav{order:3;width:100%;height:53px;gap:0}
+ nav button{padding:0;flex:1;flex-direction:column;gap:3px;font-size:13px;white-space:nowrap}
+ nav svg{width:18px;height:18px}
+ main{min-height:calc(100svh - 104px)}
+ .hud{grid-template-columns:1fr 52px 1fr}.vs{font-size:18px}
+ #fight{padding:14px 0 max(16px,env(safe-area-inset-bottom))}
+ #arena{height:clamp(210px,calc(100svh - 346px),110vw)}
+ #tip{font-size:12px}
+ .prizes{font-size:13px;gap:12px}.progress i{width:12px}
+ #panel{padding:20px 16px max(30px,env(safe-area-inset-bottom))}
+ h1{font-size:22px}h2{font-size:18px}p{font-size:13px}
+ .overview{flex-direction:column;text-align:center;gap:2px}
+ .overview #model{width:min(55vw,230px);flex:auto}
+ .info{width:100%}.info h1{font-size:19px}
+ .numbers{margin-top:10px}.numbers b{font-size:21px}
+ .slots,.grid{gap:6px;margin:18px auto}
+ .slots button,.card{padding:10px 2px;font-size:clamp(11px,3.25vw,15px)}
+ .slots small,.card small{font-size:12px}
+ #list{grid-template-columns:1fr}
+ .item{padding:12px 16px 12px 8px}
+ .item canvas{width:min(25%,104px)}
+ .itemBody>b{font-size:15px}
+ .route{grid-template-columns:repeat(4,1fr);margin:14px auto}
+ .route button{font-size:16px;padding:5px 0;gap:0}
+ .enemy{gap:12px;font-size:13px}.enemy #model{flex:0 0 39%}
+ .showcase{padding:14px;margin-top:14px}
+ .cycle{width:38px;height:38px;min-height:38px}
+ .showrow{gap:2px}.draws button,.draws .primary{font-size:14px;padding:6px;gap:8px}
+ .draws button span{font-size:13px}
+ dialog{padding:20px 12px}.sub{padding:10px 13px;font-size:14px}
+ .multi{gap:6px!important}
+ .multi button{font-size:12px;gap:3px;padding:8px 4px!important}
+ .multi small,.multi .grade,.multi .gain,.multi .muted{font-size:11px}
+ .multi canvas{width:min(28%,57px)}
+ .multi button>div{min-width:0;overflow-wrap:anywhere}
+}
+@media(max-width:365px){
+ .prizes{gap:7px;font-size:12px}.sub{padding:8px;font-size:13px}
+ .side b{font-size:14px}.draws button,.draws .primary{flex-direction:column;gap:3px}
+ .multi canvas{width:21%}.multi .gain{white-space:normal}
+}
+.moveInfo{color:#ffbe84;text-align:left;margin-top:8px}
+#guide,.skillLine{font-size:13px;color:#b7c1c7;text-align:center;margin:8px auto;max-width:94%}
+#guide button{display:inline-block;color:var(--accent);font-size:13px;padding:7px}
+#cast{height:41px;margin-top:8px;background:#194143;color:#98f4ef;border:1px solid #50adaf;border-radius:10px;min-width:215px;font-size:14px}
+#cast:disabled{opacity:.65}
+.sell{color:#ffa789}.inherit{display:block;color:var(--accent)}
+.skillLine{margin:0 auto 18px}.skillLine select{padding:8px;background:#182729;border-radius:8px;color:var(--accent)}
+.how{text-align:left;margin-top:20px}.how p{text-align:left;margin:3px 0 16px}.how b{color:var(--accent)}
+#fight #arena{height:clamp(190px,calc(100svh - 424px),715px)}
+@media(max-width:760px){#fight #arena{height:clamp(180px,calc(100svh - 411px),104vw)}#guide{margin:4px auto;font-size:12px}.skillLine label{display:block;margin-bottom:6px}.itemBody{min-width:0}}
+.source{display:block;font:600 12px/1.55 Arial,sans-serif;letter-spacing:.04em;color:#acbbc8}.slots .source{margin:4px 0 0}.unique,.slots .unique,.item .unique{color:#f2c780}.item .source{margin-bottom:2px}
+html.playing,html.playing body{overflow:hidden;overscroll-behavior:none}
+html.playing,html.playing body,html.playing #fight,html.playing #fight *{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html.playing #cast{font-size:13px}
+html.playing #arena{height:clamp(126px,calc(100svh - 420px),715px)}
+@media(max-height:620px){html.playing header,html.playing #rewards{display:none}html.playing main{min-height:100svh}html.playing #fight{padding:3px}html.playing #arena{height:calc(100svh - 240px);margin:0}html.playing .hud small{display:none}html.playing #tip{margin:0}}
+.training{display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left;padding:12px;background:#161d22;border-radius:12px;font-size:14px;margin:0 0 6px}.training button{color:var(--accent);font-size:14px}.side small{letter-spacing:.055em}.slots button small{font-size:12px}
+.playing #gear{visibility:hidden}#gear{padding:8px 2px;font-size:14px}#prefs .row{margin-top:12px}@media(max-width:360px){.logo{font-size:15px}.cash{min-width:0;padding:5px}}</style>
+</head>
+<body>
+<header>
+ <div class="logo"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3.6"><circle cx="20" cy="20" r="16.5" stroke-dasharray="39 12.84" transform="rotate(-31 20 20)"/><path d="M12 26l9-12m-2 12 9-12"/></svg>SPIN<span>RUSH</span></div>
+ <nav aria-label="メニュー"></nav>
+ <div class="row"><button id="gear">設定</button><div class="cash"><span class="coin">C</span><span id="money"></span></div></div>
+</header>
+<main>
+ <section id="fight">
+  <div class="hud">
+   <div class="side" style="--c:#7de1de"><small>PLAYER</small><b id="you"></b><div class="bar"><i></i></div></div>
+   <div class="vs">VS</div>
+   <div class="side" style="--c:#fe896a"><small>CPU</small><b id="cpu"></b><div class="bar"><i></i></div></div>
+  </div>
+  <canvas id="arena" aria-label="バトルフィールド"></canvas>
+  <div id="rewards" hidden></div>
+  <button class="primary" id="start"></button>
+  <div class="row" id="pad" hidden><button aria-label="左">←</button><button aria-label="上">↑</button><button>停止</button><button aria-label="下">↓</button><button aria-label="右">→</button></div>
+  <button id="cast" onclick="useSkill()" hidden></button><p id="tip"></p><div id="guide"><span id="guideText"></span><button onclick="help()">遊び方</button></div>
+ </section>
+ <section id="panel" hidden></section>
+</main>
+<dialog></dialog>
+<dialog id="prefs"><h2>設定</h2><h3>操作</h3><div class="row">ジャイロ操作<button class="sub" id="toggle">オフ</button></div><p>普段の持ち方でオンにしてください。傾けた方向に移動し、タップも併用できます。停止したら一度元の角度に戻してください。</p><p id="sensor"></p>
+<div style="margin:14px auto;width:96px;height:96px;border:1px solid #657281;border-radius:50%;display:grid;place-items:center"><i id="dot" style="background:#7de1de;width:14px;height:14px;border-radius:50%"></i></div>
+<button id="center" class="sub" disabled style="margin:auto">今の角度を基準にする</button><p>感度 <input id="sens" type="range" min="50" max="180"></p>
+<hr style="border:0;border-top:1px solid #333941;margin:20px 0">
+<h3>セーブデータ</h3>
+<p>機種変更や別の公開サイトへの引き継ぎに使えます。</p>
+<div class="row"><button class="sub" id="exportSave">ファイルに保存</button><button class="sub" id="importSave">ファイルから復元</button></div>
+<input id="importSaveFile" type="file" accept=".json,application/json" hidden>
+<p id="backupStatus" role="status" aria-live="polite">復元すると現在のデータが上書きされます。</p>
+<button class="primary" onclick="this.closest('dialog').close()">閉じる</button></dialog>
+<script>
+// IDs 0–5 are the original models. The same ID always identifies the same part within its slot.
+const labels=['上','中','下'], statLabels=['攻撃','防御','持久','機動']
+const catalog=[
+ // Grade, top, ring, tip, then attack/defence/stamina/mobility for each of those components
+ ['R','アクアファング','アイアン','アクセル',[6,2,2,3],[2,6,2,3],[2,2,6,4]],
+ ['R','紅蓮クロー','フレア','ニードル',[8,1,1,3],[4,5,1,3],[3,3,4,4]],
+ ['R','リーフエッジ','ジェイド','グライド',[4,3,3,4],[1,7,2,2],[1,1,8,4]],
+ ['SR','紫電ライガー','ナイト','トルネード',[8,2,2,4],[2,8,2,2],[3,2,7,5]],
+ ['SR','ソルブレイズ','タイタン','オービット',[6,2,4,3],[4,7,1,3],[2,1,9,5]],
+ ['SSR','天翔フェニクス','オリハルコン','グラビティ',[9,2,3,3],[3,9,2,3],[2,3,9,5]],
+ ['R','ルナ','チタン','スリップ',[5,2,2,5],[2,5,2,5],[1,2,6,6]],
+ ['R','モス','バサルト','ピボット',[5,4,2,2],[1,8,2,1],[2,4,5,2]],
+ ['SR','ネビュラ','カーボン','ベクター',[7,1,3,6],[2,6,3,5],[3,1,7,7]],
+ ['SR','アンバー','ブロンズ','アンカー',[7,4,2,2],[3,9,1,1],[4,2,7,2]],
+ ['SSR','オニキス','タングステン','アトラス',[10,3,2,2],[2,11,2,1],[3,2,10,3]],
+ ['SSR','ヘイロー','プラチナ','ゼロ',[7,3,3,7],[3,7,3,6],[2,2,9,8]]
+]
+const gachaCount=catalog.length
+const exclusive=k=>k>=gachaCount
+const origin=k=>exclusive(k)?'STORY '+String(k-gachaCount+1).padStart(2,'0'):'ガチャ'
+const storySets=[
+ ['R','波紋','潮環','水切',[4,3,3,4],[2,6,2,3],[3,3,4,4]],
+ ['R','烈火','熔鉄','火走',[8,1,1,3],[4,5,1,3],[1,1,8,4]],
+ ['SR','鋼牙','鉄壁','重芯',[4,4,3,3],[2,8,2,2],[1,1,8,4]],
+ ['SR','雷切','鳴神','電光',[8,2,2,4],[1,7,2,2],[3,2,7,5]],
+ ['SR','日輪','砂金','陽炎',[6,2,4,3],[4,7,1,3],[2,1,9,5]],
+ ['SR','月影','黒曜','夜凪',[8,2,2,4],[3,9,2,3],[3,2,7,5]],
+ ['SSR','焔翼','緋環','再燃',[9,2,3,3],[4,7,1,3],[2,3,9,5]],
+ ['SSR','天頂','星冠','極軸',[9,2,3,3],[3,9,2,3],[2,3,9,5]]
+]
+catalog.push(...storySets)
+const rank=catalog.map(v=>v[0])
+const names=labels.map((_,j)=>catalog.map(v=>v[j+1]))
+const stats=labels.map((_,j)=>catalog.map(v=>v[j+4]))
+const pools=Object.fromEntries(['R','SR','SSR'].map(r=>[r,rank.flatMap((s,k)=>!exclusive(k)&&r===s?[k]:[])]))
+const tuning={R:[100,120,10],SR:[135,165,15],SSR:[175,220,20]}
+const cap=k=>tuning[rank[k]][2]
+function rating(k,lv){
+ const [low,high,max]=tuning[rank[k]]
+ return low+(high-low)*(lv-1)/(max-1)
+}
+const overall=b=>Math.round(b.reduce((s,k,j)=>s+rating(k,levelOf(j,k)),0)/3)
+
+const fmt=x=>String(Math.round(x*10)/10)
+const tint=k=>({R:'#b2c3cf',SR:'#beb2ff',SSR:'#f1c37d'}[rank[k]])
+const levelOf=(j,k)=>data.levels[j][k]??1
+function partPower(j,k,lv=levelOf(j,k),target=rating(k,lv)){
+ const [a,d,h,m]=stats[j][k]
+ const factor=target/(10*(a+d+h))
+ return [a*factor,d*factor,h*factor,m+(target-100)/100]
+}
+function power(b,player=false,target){
+ const values=b.map((k,j)=>partPower(j,k,player?levelOf(j,k):1,target))
+ return statLabels.map((_,i)=>values.reduce((v,s)=>v+s[i],0))
+}
+function rollPart(){
+ const j=Math.floor(Math.random()*3)
+ const roll=Math.random()
+ const pool=roll<.05?pools.SSR:roll<.35?pools.SR:pools.R
+ const k=pool[Math.floor(Math.random()*pool.length)]
+ const dup=data.owned[j].includes(k)
+ const before=dup?levelOf(j,k):0
+ const after=Math.min(cap(k),before+1)
+ if(!dup)data.owned[j].push(k)
+ else data.money+=50
+ data.levels[j][k]=after
+ return {j,k,dup,before,after}
+}
+function levelText(lv,k){return 'Lv.'+lv+(lv===cap(k)?' MAX':' / '+cap(k))}
+function numbers(values){
+ return '<div class="numbers">'+values.map((n,i)=>'<div><small>'+statLabels[i]+'</small><b>'+fmt(n)+'</b></div>').join('')+'</div>'
+}
+
+function inventory(j){
+ return [...data.owned[j]].sort((a,b)=>rank[b].length-rank[a].length||levelOf(j,b)-levelOf(j,a)||a-b)
+}
+
+// Machined surfaces and the rotating relief are separate so the reflections
+// stay oriented towards the lights while a rotor spins.
+const finishes=[
+ ['#1e99ad','#a8b3bd','#2a8799',3,6,1],
+ ['#dc502c','#646976','#e07142',4,9,2],
+ ['#438777','#bec4bc','#739179',5,3,0],
+ ['#75669e','#656478','#8477b8',3,10,2],
+ ['#cf913c','#adb0b4','#edbc68',6,4,1],
+ ['#a64049','#e8be81','#923947',3,7,3],
+ ['#b9bec3','#c6c8cc','#a5d0d6',4,2,0],
+ ['#798456','#5a665d','#858f76',6,6,2],
+ ['#305aca','#515966','#467eef',5,7,1],
+ ['#bd7246','#b39778','#e78f5b',3,4,0],
+ ['#44484e','#888c94','#b79c70',5,2,3],
+ ['#d5cbb6','#c2cdd7','#e0c897',4,5,1]
+]
+finishes.push(
+ ['#327e99','#96cbd3','#44bada',4,10,3],
+ ['#ba3d2c','#de9856','#f47642',3,11,1],
+ ['#77828a','#9da7b2','#536977',8,7,2],
+ ['#574fa9','#d7d6ec','#a39df3',4,12,3],
+ ['#bc8738','#5e4935','#f5ce70',8,6,1],
+ ['#34476e','#acbad5','#778cd7',2,7,3],
+ ['#a52739','#df9262','#f96635',6,11,3],
+ ['#393643','#d5b678','#f4d190',6,10,2]
+)
+const point=(angle,r)=>[Math.cos(angle)*r,Math.sin(angle)*r]
+function linear(c,x,y,X,Y,...stops){
+ const f=c.createLinearGradient(x,y,X,Y)
+ stops.forEach((col,i)=>f.addColorStop(i/(stops.length-1),col))
+ return f
+}
+function shade(hex,mul=1,add=0){
+ const n=parseInt(hex.slice(1),16)
+ return 'rgb('+[16,8,0].map(i=>Math.round(Math.max(0,Math.min(255,((n>>i)&255)*mul+add)))).join(',')+')'
+}
+function alloy(c,base,rotation=0){
+ if(!c.createConicGradient)return linear(c,-90,-60,90,60,shade(base,.5),base,shade(base,1,45),shade(base,.66))
+ const f=c.createConicGradient(rotation,0,0)
+ for(const [u,m,l] of [[0,.59,0],[.09,.94,0],[.126,1.16,25],[.166,.83,8],[.26,.46,0],[.33,.74,5],[.39,1.05,14],[.446,.67,0],[.5,.55,0],[.557,.94,12],[.603,1.14,44],[.653,1.04,13],[.716,.64,0],[.776,.40,0],[.85,.80,6],[.925,1.04,10],[1,.59,0]])f.addColorStop(u,shade(base,m,l))
+ return f
+}
+function stamp(draw){
+ const el=document.createElement('canvas')
+ el.width=el.height=480
+ const c=el.getContext('2d');c.translate(240,240);c.scale(2.2,2.2);draw(c)
+ return el
+}
+function grooves(c,lo,hi){
+ for(let i=lo;i<hi;i+=.63)circle(c,i,Math.sin(i*17)>0?'#ffffff10':'#00000013',.27)
+}
+function edge(c,r,col,w,rot=0){
+ circle(c,r,alloy(c,col,rot),w)
+}
+function shell(k){
+ const [, , ,count,depth,type]=finishes[k]
+ let path=new Path2D()
+ for(let i=0;i<288;i++){
+  const a=tau*i/288,u=a*count
+  let cut=Math.pow((1+Math.cos(u))/2,type===2?4:1.6)
+  if(type===3)cut=.5+.5*Math.sin(u+.76*Math.sin(u))
+  const [x,y]=point(a,99-depth*cut)
+  if(!i)path.moveTo(x,y);else path.lineTo(x,y)
+ }
+ path.closePath()
+ return path
+}
+function mill(c,k){
+ const [,,,n,depth,type]=finishes[k]
+ c.lineCap='round'
+ for(let i=0;i<n;i++){
+  c.save();c.rotate(i*tau/n+pi/n)
+  const r=type===0?81:78
+  if(type===0){
+   c.translate(r,0)
+   circle(c,5.6,'#ffffff57');circle(c,5.1,'#070a0d');circle(c,3.4,'#171a1e')
+  }else{
+   let span=(type===3?.62:type===1?.40:.26)*pi/n
+   c.beginPath()
+   if(type===2){c.moveTo(72,-14);c.lineTo(87,9)}
+   else if(type===3){c.moveTo(...point(-span,68));c.quadraticCurveTo(95,0,...point(span,86))}
+   else c.arc(0,0,r,-span,span)
+   const w=type===2?7:type===3?6:8
+   for(const [size,col] of [[w+2,'#ffffff45'],[w+1,'#11151aee'],[w-1,'#06090d'],[w-4,'#15191e']]){
+    c.strokeStyle=col;c.lineWidth=size;c.stroke()
+   }
+  }
+  c.restore()
+ }
+}
+function makeRotor(b,part=-1){
+ const [u,m,l]=b,col=finishes[u][0],ring=finishes[m][1],cap=finishes[l][2]
+ const outline=shell(u)
+ const body=stamp(c=>{
+  if(part<1){
+   circle(c,102,alloy(c,col))
+   grooves(c,59,99)
+   edge(c,64,col,3,1.5)
+   circle(c,61,'#121519')
+   edge(c,60,'#c8cdd2',1)
+   if(part===0){c.globalCompositeOperation='destination-out';circle(c,58,'#000');return}
+  }
+  if(part<0||part===1){
+   circle(c,58,alloy(c,ring,.46))
+   edge(c,56,ring,2.3,1.4)
+   grooves(c,33,55)
+   circle(c,48-(m%3)*2,'#0a111660',.7)
+   if(m%2===0)circle(c,46-(m%3)*2,'#ffffff33',.7)
+   edge(c,36,ring,3,-.54)
+   circle(c,34,'#11151a')
+   if(part===1){c.globalCompositeOperation='destination-out';circle(c,31,'#000');return}
+  }
+  circle(c,32,alloy(c,cap,-.5))
+  circle(c,29,'#0c0f13')
+  if(l%3===2)edge(c,26,'#a6acb7',2.6,.2)
+  circle(c,24,linear(c,0,-21,0,22,'#3d444e','#171b1f','#101215'))
+  if(l%3===1)edge(c,22,cap,1.4,.3)
+  circle(c,18,'#ffffff0d',.8)
+ })
+ const details=stamp(c=>{
+  if(part<1)mill(c,u)
+  // Gold inlay identifies each story component even in mixed builds.
+  const id=part<0?null:part
+  b.forEach((k,j)=>{
+   if(!exclusive(k)||(id!==null&&id!==j))return
+   const r=[65,51,21][j]
+   for(let n=0;n<3;n++)circle(c,r,'#ffda90',2.2,n*tau/3,n*tau/3+.8)
+  })
+  if(part<0||part===1){
+   for(let i=0;i<3+m%4;i++){
+    c.rotate(tau/(3+m%4));c.save();c.translate(41,0)
+    circle(c,2.9,'#ffffff80');circle(c,2.5,'#080b10');circle(c,1.6,'#252931')
+    c.restore()
+   }
+  }
+  if(part<0||part===2){
+   c.rotate(l*.22)
+   for(let i=0;i<2;i++){
+    c.save();c.translate(i?4:-4,0)
+    poly(c,[-8,9,-3,9,8,-9,3,-9],'#e2e6e9');c.restore()
+   }
+  }
+ })
+ return {body,details,outline,col,ring,cap,part}
+}
+function disk(c,rotor,a){
+ const {body,details,outline,col,part}=rotor
+ c.save()
+ if(part<1){
+  c.rotate(a)
+  c.clip(outline)
+  c.rotate(-a)
+ }
+ c.drawImage(body,-109.09,-109.09,218.18,218.18)
+ c.rotate(a)
+ if(part<1){
+  c.strokeStyle='#03070b9c';c.lineWidth=10;c.stroke(outline)
+  c.strokeStyle='#fff7';c.lineWidth=2.8;c.stroke(outline)
+ }
+ c.drawImage(details,-109.09,-109.09,218.18,218.18)
+ c.restore()
+}
+function profile(c,r,y,h,tilt,color,hole=0){
+ const fill=linear(c,-r,0,r,0,shade(color,.13),shade(color,.46),shade(color,.75),shade(color,.37),shade(color,.21),shade(color,.56),shade(color,.19))
+ c.save();c.translate(0,y)
+ c.beginPath();c.ellipse(0,h,r,r*tilt,0,0,pi);c.lineTo(-r,0);c.ellipse(0,0,r,r*tilt,0,pi,0,true);c.closePath()
+ c.fillStyle=fill;c.fill()
+ if(hole){
+  c.beginPath();c.ellipse(0,0,hole,hole*tilt,0,pi,tau);c.ellipse(0,h,hole,hole*tilt,0,tau,pi,true);c.fillStyle=shade(color,.18);c.fill()
+ }
+ c.restore()
+}
+function topArt(b,part=-1){
+ const el=document.createElement('canvas')
+ el.width=600;el.height=470
+ const c=el.getContext('2d')
+ const rotor=makeRotor(b,part),{col,ring,cap}=rotor
+ c.translate(300,229);c.scale(2.55,2.55)
+ c.save();c.translate(0,part<0?74:63);c.scale(1,.16)
+ const sh=c.createRadialGradient(0,0,1,0,0,100);sh.addColorStop(0,'#000b');sh.addColorStop(1,'#0000')
+ circle(c,100,sh);c.restore()
+ const full=part<0,scale=[1,1.52,2.17][part]||1
+ const y=full?-20:part===2?-22:-8,tilt=full?.585:part===2?.55:.72
+ if(full||part===2){
+  const q=part===2?1.28:1
+  c.save();c.scale(q,q)
+  const end=part===2?46:74
+  const foot=linear(c,-28,0,28,0,'#14161b',shade(cap,.82),'#32373c','#080a0e')
+  poly(c,[-26,end-35,26,end-35,10,end-4,5,end,-5,end,-11,end-4],foot)
+  profile(c,29,end-40,11,.44,cap)
+  c.restore()
+ }
+ if(full){
+  profile(c,44,18,13,.57,'#535761')
+  profile(c,70,3,14,.58,ring)
+  profile(c,80,-4,12,.58,'#303640')
+  profile(c,85,-9,9,.58,ring)
+ }
+ c.translate(0,y);c.scale(scale,scale)
+ const rad=part===1?58:part===2?32:99-finishes[b[0]][4]*.56
+ profile(c,rad,0,part===2?12:part===1?11:15,tilt,part===1?ring:part===2?cap:col,part===0?58:part===1?31:0)
+ c.scale(1,tilt)
+ disk(c,rotor,-.36)
+ el.setAttribute('aria-label',names[part<0?0:part][b[part<0?0:part]])
+ return el
+}
+
+const $=q=>document.querySelector(q),nav=$('nav'),dlg=$('dialog'),C=$('#arena'),g=C.getContext('2d'),pi=Math.PI,tau=pi*2,blue='#7de1de',red='#fe896a'
+let data={money:600,build:[0,0,0],owned:[[0],[0],[0]]},page=0,slot=0,rival=[1,1,1],running=false,paused=false
+try{data=JSON.parse(localStorage.spinRush1)||data}catch{}
+function save(){money.textContent=data.money.toLocaleString();try{localStorage.spinRush1=JSON.stringify(data)}catch{}}
+data.levels??=[{},{},{}]
+data.cleared??=0
+data.chips??=0
+data.cpuWins??=0
+const cpuPrize={win:250,loss:100,every:3,extra:250}
+function cpuMeter(bonus=false){
+ const {win,extra,every}=cpuPrize, count=bonus?every:data.cpuWins%every
+ const bars=Array.from({length:every},(_,i)=>'<i class="'+(i<count?'earned':'')+'"></i>').join('')
+ return '<div class="prizes"><strong><span class="coin">C</span>1勝 ＋'+win+'</strong><span class="progress" aria-hidden="true">'+bars+'</span><span>'+(bonus?'3勝達成！':'あと'+(every-count)+'勝で')+' <b>＋'+extra+'</b></span></div>'
+}
+let stage=-1,selected=Math.min(7,data.cleared),strike=0
+const foes=[
+['港のルーキー',Array(3).fill(12),95,'港の予選が始まった。まずは一勝、ここから頂点を目指そう。'],
+['赤い疾風',Array(3).fill(13),112,'予選の最終戦。烈火の連撃をしのげ。'],
+['鋼の門番',Array(3).fill(14),129,'本戦への門を守る持久型。上下の電撃壁に押し込んで守りを崩そう。'],
+['雷鳴の双牙',Array(3).fill(15),145,'一度かわしても油断は禁物。'],
+['砂漠の太陽',Array(3).fill(16),162,'持久力に優れた相手だ。黄色い壁に向けて体当たりを狙おう。'],
+['夜空の騎士',Array(3).fill(17),180,'準々決勝。時間差の攻撃を見極めよう。'],
+['不死鳥の翼',Array(3).fill(18),210,'準決勝。焔翼の一撃を見切れば、決勝はすぐそこだ。'],
+['天頂の覇者',Array(3).fill(19),250,'ついに決勝。全身をSSRで固めた王者から、頂点の座を奪おう。']]
+function choose(n){
+if(running||n>data.cleared||n>=foes.length)return
+stage=n;rival=n<0?[1,1,1]:foes[n][1];if(n>=0)selected=n;show(0)
+}
+const moves=[
+ ['潮走り','直線の外へ横移動','line'],
+ ['火柱','足元の円から離れる','spot'],
+ ['鉄輪震','相手の周囲から離れる','nova'],
+ ['雷十字','十字の間へ斜め移動','cross'],
+ ['日食','中央の安全地帯へ入る','outer'],
+ ['双月','足元の円を2回かわす','spot','spot'],
+ ['残火','直線を避けてから中央へ','line','outer'],
+ ['天頂崩壊','十字、足元、中央の順に回避','cross','spot','outer']
+]
+let move=null
+data.inherited??=[{},{},{}]
+data.tier??=0
+let pattern=-1,skill=-1,spent=false,burst=null,selling=false
+const types=[
+ ['CPU',[1,1,1],100,-1,0],
+ ['強敵',[8,9,8],185,3,200],
+ ['超強敵',[10,10,5],290,7,500]
+]
+function nextTier(r){return r<.05?2:r<.20?1:0}
+const traits=['方向をタップして突進。命中で吹き飛ばす','場所をタップ。0.46秒後に火柱が噴き上がる','0.83秒間、最初の体当たりか敵の技を防いで反撃','自分から縦横に放電。命中すると体力を6回復','発動地点に渦を残し、相手を引き寄せて連続攻撃','方向をタップ。左右から弧を描く2発を放つ','移動した跡に炎を残す。追ってくる敵を誘い込もう','場所をタップ。0.74秒後に星が集まり大ダメージ']
+const skills=(j,k)=>data.inherited[j][k]||[]
+function inherit(j,k,id){
+ const ids=data.inherited[j][k]??=[]
+ if(!ids.includes(id))ids.push(id)
+}
+// Split the old shared inventory once. Keep the base and its gacha level.
+function separateDrops(){
+ if(data.splitDrops)return
+ for(let j=0;j<3;j++){
+  const old=data.build[j]
+  for(const k of [...data.owned[j]]){
+   if(exclusive(k))continue
+   const ids=skills(j,k)
+   if(!ids.length)continue
+   for(const id of ids){
+    const dest=gachaCount+id
+    if(!data.owned[j].includes(dest))data.owned[j].push(dest)
+    data.levels[j][dest]=levelOf(j,k)
+    inherit(j,dest,id)
+   }
+   if(old===k)data.build[j]=gachaCount+(ids.includes(data.choice)?data.choice:ids[0])
+   delete data.inherited[j][k]
+  }
+ }
+ data.splitDrops=true
+}
+separateDrops()
+function available(){return [...new Set(data.build.flatMap((k,j)=>skills(j,k)))]}
+function currentSkill(){
+ const ids=available()
+ return ids.includes(data.choice)?data.choice:ids[0]??-1
+}
+function skillMenu(){
+ const id=currentSkill()
+ if(id<0)return '<p class="skillLine">STORY 表示の限定パーツを装着すると、継承技が使えます。</p>'
+ return '<div class="skillLine"><label>継承技　<select onchange="data.choice=Number(this.value);show(1,true)">'+available().map(i=>'<option value="'+i+'" '+(i===id?'selected':'')+'>'+moves[i][0]+'</option>').join('')+'</select></label>　'+traits[id]+'</div>'
+}
+let targeting=false
+const guided=()=>[0,1,5,7].includes(skill)
+function skillUI(){
+ const el=$('#cast')
+ el.hidden=skill<0||!running
+ if(el.hidden)return
+ el.disabled=spent||age<2
+ const msg=targeting?'場内をタップ・再押しで取消':spent?(burst?.hits?'命中 ×'+burst.hits:burst?'発動中':'ミス'):age<2?'あと'+Math.ceil(2-age)+'秒':guided()?'狙う':'発動'
+ const text=moves[skill][0]+'　'+msg
+ if(el.textContent!==text)el.textContent=text
+}
+function useSkill(){
+ if(!running||spent||age<2||skill<0)return
+ if(guided()){targeting=!targeting;skillUI();return}
+ launch(actors[0].x,actors[0].y)
+}
+function launch(x,y){
+ const a=actors[0],angle=Math.atan2(y-a.y,x-a.x)
+ if((skill===0||skill===5)&&Math.hypot(x-a.x,y-a.y)<.04)return
+ targeting=false;spent=true
+ burst={start:age,x,y,angle,hits:0,next:0,life:[.36,.73,.83,.39,1.52,1.32,2.35,1.05][skill],points:[]}
+ if(skill===0){a.vx=3.85*Math.cos(angle);a.vy=3.85*Math.sin(angle);cool=.26}
+ if(skill===5)for(const side of [-1,1])burst.points.push({x:a.x,y:a.y,angle:angle+side*.73,side})
+ skillUI()
+}
+function deal(n){
+ const b=actors[1]
+ burst.hits++;b.h-=n
+ notes.push({x:b.x,y:b.y,life:.66,damage:n,player:true})
+ for(let i=0;i<14;i++)fx.push({x:X+b.x*R,y:Y+b.y*S,vx:Math.random()*360-180,vy:Math.random()*360-180,c:blue,life:.22})
+}
+function counter(){
+ if(skill!==2||!burst||burst.hits)return false
+ deal(19)
+ return true
+}
+function playerArt(dt,a,b){
+ const m=burst
+ if(!m)return
+ const t=age-m.start
+ if(t>m.life){burst=null;return}
+ const dist=(x,y)=>Math.hypot(b.x-x,b.y-y)
+ if(skill===0&&!m.hits&&dist(a.x,a.y)<.36){
+  deal(14);if(!move||move.rest){aim(b,a,-3.6);b.coast=.35}
+ }
+ if(skill===1&&t>=.46&&t<.59&&!m.hits&&dist(m.x,m.y)<.32)deal(22)
+ if(skill===3&&t<.16&&!m.hits&&Math.min(Math.abs(b.x-m.x),Math.abs(b.y-m.y))<.14){
+  deal(13);a.h=Math.min(100,a.h+6)
+ }
+ if(skill===4){
+  if(dist(m.x,m.y)<.64&&(!move||move.rest)){b.vx+=(m.x-b.x)*dt*12;b.vy+=(m.y-b.y)*dt*12}
+  if(t>=m.next&&dist(m.x,m.y)<.36){deal(5);m.next=t+.41}
+ }
+ if(skill===5)for(const q of m.points){
+  if(q.dead)continue
+  q.angle-=q.side*2.25*dt
+  q.x+=Math.cos(q.angle)*1.7*dt;q.y+=Math.sin(q.angle)*1.7*dt
+  if(dist(q.x,q.y)<.21){deal(10);q.dead=true}
+  if(Math.hypot(q.x,q.y)>1)q.dead=true
+ }
+ if(skill===6){
+  if(t<1.55)m.points.push({x:a.x,y:a.y,t})
+  m.points=m.points.filter(q=>t-q.t<.8)
+  if(t>=m.next&&m.points.some(q=>dist(q.x,q.y)<.19)){deal(6);m.next=t+.45}
+ }
+ if(skill===7){
+  if(t<.74){
+   const range=Math.max(.035,1-t/.74)
+   if(!m.points.length)m.points=Array.from({length:6},(_,i)=>({d:i*pi/3}))
+   for(const q of m.points){
+    q.x=m.x+Math.cos(q.d+t)*range;q.y=m.y+Math.sin(q.d+t)*range
+   }
+  }else if(!m.hits&&t<.8&&dist(m.x,m.y)<.275)deal(27)
+ }
+}
+function drawBurst(){
+ if(!running||!burst&&!targeting)return
+ const a=actors[0],m=burst
+ g.save();g.translate(X,Y);g.scale(R,S)
+ g.beginPath();g.arc(0,0,1,0,tau);g.clip()
+ const ring=(x,y,r,w=.019,c=blue)=>{g.save();g.translate(x,y);circle(g,r,c,w);g.restore()}
+ g.shadowBlur=9;g.shadowColor=blue
+ if(targeting){ring(a.x,a.y,.245+.018*Math.sin(age*12));g.restore();return}
+ const t=age-m.start
+ g.globalAlpha=Math.min(1,Math.max(0,(m.life-t)*6))
+ if(skill===0)ring(a.x,a.y,.2,.05)
+ if(skill===1){ring(m.x,m.y,t<.46?.08+.24*t/.46:.32,t<.46?.018:0,'#ff974a');if(t>.46)ring(m.x,m.y,.2,0,'#ffe49b')}
+ if(skill===2)ring(a.x,a.y,.24,m.hits?.065:.032)
+ if(skill===3){g.fillStyle=blue;g.fillRect(m.x-.035,-1,.07,2);g.fillRect(-1,m.y-.035,2,.07)}
+ if(skill===4){g.translate(m.x,m.y);for(let i=0;i<4;i++)circle(g,.36,blue,.028,t*7+i*pi/2,t*7+i*pi/2+1)}
+ if(skill===5||skill===7)for(const q of m.points)if(!q.dead)ring(q.x,q.y,.062,0)
+ if(skill===6)for(let i=0;i<m.points.length;i+=3){const q=m.points[i];ring(q.x,q.y,.08,0,'#ff944fa0')}
+ if(skill===7&&t>=.74)ring(m.x,m.y,.275,.12)
+ g.restore()
+}
+function price(j,k){return {R:60,SR:150,SSR:350}[rank[k]]+20*(levelOf(j,k)-1)}
+function sale(j,k){
+ if(data.build[j]===k||!data.owned[j].includes(k))return
+ dlg.innerHTML='<h2>'+names[j][k]+'を売却？</h2><p>'+rank[k]+'　'+levelText(levelOf(j,k),k)+'　／　'+price(j,k)+' コイン</p><p>このパーツの強化'+(skills(j,k).length?'と継承技「'+skills(j,k).map(i=>moves[i][0]).join('・')+'」':'')+'は失われます。取り消せません。</p><div class="row" style="margin-top:18px"><button autofocus class="sub" onclick="dlg.close()">キャンセル</button><button class="sub sell" onclick="sell('+j+','+k+')">売却する</button></div>'
+ dlg.showModal()
+}
+function sell(j,k){
+ if(!selling||page!==1||data.build[j]===k||!data.owned[j].includes(k))return
+ data.money+=price(j,k)
+ data.owned[j]=data.owned[j].filter(n=>n!==k)
+ delete data.levels[j][k];delete data.inherited[j][k]
+ dlg.close();selling=false;show(1,true)
+}
+function help(){
+ dlg.innerHTML='<h2>はじめてのバトル</h2><div class="how"><b>1　まずはCPU戦</b><p>水色の輪が自分。相手の回転ゲージを先にゼロにすれば勝ち。行きたい方向をタップして体当たり。指を離しても滑るので、止まりたい場所で「停止」。黄色い壁は避けよう。</p><b>2　ガチャ → カスタム</b><p>コインでパーツを集め、上・中・下を選んで装着。ガチャで重複すると自動強化。未装着のものはカスタムで売れます。</p><b>3　ストーリーで技を入手</b><p>敵が構えたら動きを読み、技の後に反撃。ドロップしたパーツを装着すると、開始2秒後から継承技を1試合1回使えます。「狙う」は続けて場内をタップ。「発動」はその場で使います。複数あればカスタムで1つ選べます。</p><small>初戦の後はCPU戦に強敵が15%、超強敵が5%で登場。勝つと追加報酬があります。</small></div><button class="primary" onclick="dlg.close()">閉じる</button>'
+ dlg.showModal()
+}
+// Only the rotor telegraphs an attack. Projectiles exist only during active frames.
+const arts=[
+ [['引き潮','rush',1.05,.58,14],['返し波','wave',.92,1.05,13]],
+ [['三連火','gun',.84,1.32,14],['火渡り','burn',.97,1.1,16]],
+ [['磁力圧壊','magnet',1.12,.34,16],['鋼の構え','guard',.99,.58,18]],
+ [['雷返し','zig',.81,1.2,13],['放電輪','wheel',.9,1.6,13]],
+ [['砂嵐','wind',.88,1.42,16],['落陽','sun',.92,.95,19]],
+ [['双月刃','moon',.78,1.55,14],['影縫い','shadow',.9,.75,17]],
+ [['焔の航跡','trail',.82,1.55,13],['急降下','dive',.88,.45,22]],
+ [['静止の掟','still',1.14,.38,24],['星の収束','stars',1,1.65,15]]
+]
+const hints=[
+ '引いたら横へ。青く光ったら広がる波から距離を取る。',
+ '火花が散ったら横に走り続ける。突進後の火にも注意。',
+ '吸い込みには逆らって離れる。銀色の構えに突っ込むと反撃される。',
+ '稲妻の折り返しは二度かわせ。回転する電撃は遠くでやり過ごす。',
+ '砂嵐では壁から離れる。太陽が縮むときは中央へ。',
+ '二つの月は左右から曲がってくる。影が残った場所には戻らない。',
+ '炎の通り道を避ける。浮き上がったら着地の直前に横へ動く。',
+ '白く静止したら自分も停止。星が現れたら動き続ける。'
+]
+const tones=['#78cdff','#ff8151','#e1edf7','#ae98ff','#ffd073','#b9caff','#ff633e','#f6e1ac']
+let turn=0
+function startArt(a,b){
+ const [name,kind,wind,duration,damage]=arts[pattern][turn++%2]
+ move={name,kind,wind,duration,damage,t:-wind,x:a.x,y:a.y,bx:b.x,by:b.y,dir:Math.atan2(a.y-b.y,a.x-b.x),shots:[],count:0,hits:0,lock:0}
+ b.vx=b.vy=0
+ tip.textContent=name
+}
+function enemyTurn(dt,a,b){
+ if(pattern<0){
+  strike-=dt
+  if(strike<=0){aim(b,a,1.35*b.pace);strike=3.5;b.coast=.45}
+  return
+ }
+ if(!move){
+  strike-=dt
+  if(strike<=0)startArt(a,b)
+  return
+ }
+ const m=move
+ if(m.rest){
+  if((m.left-=dt)<=0){move=null;strike=1.4-pattern*.075;tip.textContent='相手の動きを観察しよう'}
+  return
+ }
+ b.vx=b.vy=0;m.t+=dt
+ const {t,kind:k,dir}=m
+ const dist=(x,y)=>Math.hypot(a.x-x,a.y-y)
+ const gap=dist(b.x,b.y)||.001
+ const radial=(amount)=>{a.vx+=(a.x-b.x)/gap*amount*dt;a.vy+=(a.y-b.y)/gap*amount*dt}
+ const toward=()=>Math.atan2(a.y-b.y,a.x-b.x)
+ function hit(n=m.damage,max=1){
+  if(m.hits>=max||t<m.lock)return
+  m.lock=t+.32;m.hits++;if(counter())return;a.h-=n
+  notes.push({x:a.x,y:a.y,life:.66,damage:n})
+  tip.textContent=m.name+'　−'+n
+ }
+ const shot=(x,y,angle,speed,r,bend=0)=>m.shots.push({x,y,angle,speed,r,bend})
+ if(t<0){
+  if(k==='magnet')radial(-1.65)
+  if(k==='gun'){b.vx=-.65*Math.cos(dir);b.vy=-.65*Math.sin(dir)}
+  if(k==='guard'&&gap<.335&&((a.vx*(b.x-a.x)+a.vy*(b.y-a.y))/gap)>.45)m.counter=true
+  if(k==='dive'&&t<-.52){m.x=a.x;m.y=a.y}
+  if(k==='rush'||k==='zig'||k==='burn'||k==='trail'){
+   b.vx=-.23*Math.cos(dir);b.vy=-.23*Math.sin(dir)
+  }
+  return
+ }
+ const f=t/m.duration
+ if(k==='rush'||k==='burn'||k==='zig'||k==='trail'){
+  if(!m.count||(k==='zig'&&t>.63&&m.count===1)){
+   m.heading=m.count?toward():dir;m.count++;m.launch=t
+  }
+  if(t-m.launch<.48){
+   b.vx=3.45*Math.cos(m.heading);b.vy=3.45*Math.sin(m.heading)
+   if(Math.hypot(b.x,b.y)>.81&&b.x*b.vx+b.y*b.vy>0)m.launch=-1
+  }
+  if(gap<.28&&t-m.launch<.53)hit(m.damage,k==='zig'?2:1)
+  if((k==='burn'||k==='trail')&&t<.5&&t>m.shots.length*.06)shot(b.x,b.y,0,0,k==='trail'?.146:.098)
+  if(k==='trail'&&t>.72&&m.count===1){m.count++;for(let j=0;j<6;j++)shot(b.x,b.y,j*tau/6,1,.065)}
+ }else if(k==='wave'){
+  m.radius=f*1.13
+  if(Math.abs(gap-m.radius)<.072)hit()
+ }else if(k==='gun'){
+  if(m.count<3&&t>=m.count*.31){shot(b.x,b.y,toward(),2.2,.10);m.count++}
+ }else if(k==='magnet'){
+  if(t<dt&&gap<.50){hit();radial(180)}
+ }else if(k==='guard'){
+  if((m.counter||gap<.39)&&t<.25){hit();radial(24)}
+ }else if(k==='wheel'){
+  for(let j=0;j<3;j++){
+   const d=dir+.62+j*tau/3+f*4.7
+   if(dist(b.x+.455*Math.cos(d),b.y+.455*Math.sin(d))<.155)hit()
+  }
+ }else if(k==='wind'){
+  radial(5.6)
+  if(Math.hypot(a.x,a.y)>.68)hit()
+ }else if(k==='sun'){
+  m.radius=.98-.65*f
+  if(t>m.duration-.1&&Math.hypot(a.x,a.y)>m.radius)hit()
+ }else if(k==='moon'){
+  if(!m.count++){for(const side of [-1,1])shot(b.x,b.y,dir+side*.9,1.18,.095,-side*2.5)}
+ }else if(k==='shadow'){
+  if(!m.count){m.x2=a.x;m.y2=a.y;m.count++}
+  if(t<.13&&dist(m.x,m.y)<.28||t>.46&&t<.59&&dist(m.x2,m.y2)<.28)hit()
+ }else if(k==='dive'){
+  b.x=m.x;b.y=m.y
+  if(t<dt&&dist(m.x,m.y)<.39)hit()
+ }else if(k==='still'){
+  if(t<dt&&Math.hypot(a.vx,a.vy)>.19)hit()
+ }else if(k==='stars'){
+  if(!m.count++){
+   for(let i=0;i<8;i++){
+    const d=i*tau/8,x=Math.cos(d)*.94,y=Math.sin(d)*.94
+    shot(x,y,Math.atan2(m.y-y,m.x-x),Math.hypot(m.x-x,m.y-y)/.9,.064)
+   }
+  }
+ }
+ for(const q of m.shots){
+  q.angle+=q.bend*dt;q.x+=Math.cos(q.angle)*q.speed*dt;q.y+=Math.sin(q.angle)*q.speed*dt
+  if(dist(q.x,q.y)<q.r+.087)hit(m.damage,k==='gun'||k==='stars'?2:1)
+ }
+ if(t>=m.duration){
+  move={rest:true,left:1.01-.035*pattern}
+  b.vx=b.vy=0
+  tip.textContent=(m.hits?'':'回避成功　')+'反撃のチャンス'
+ }
+}
+function drawMove(){
+ if(!running||!move||pattern<0)return
+ const m=move,b=actors[1],c=tones[pattern],k=m.kind,t=m.t
+ g.save();g.translate(X,Y);g.scale(R,S)
+ g.beginPath();g.arc(0,0,.99,0,tau);g.clip()
+ function glow(x,y,r,color=c){
+  g.save();g.translate(x,y);g.shadowColor=color;g.shadowBlur=12
+  circle(g,r,color);circle(g,r*.5,'#fff');g.restore()
+ }
+ if(m.rest){glow(b.x,b.y-.19,.026,blue)}
+ else if(t<0){
+  const f=1+t/m.wind
+  const n=[1,3,5,4,7,2,6,8][pattern]
+  for(let i=0;i<n;i++){
+   const angle=i*tau/n+(k==='still'?0:m.dir+f*f*(turn%2?3:-6))
+   const r=.196+.035*Math.sin(f*pi)
+   glow(b.x+r*Math.cos(angle),b.y+r*Math.sin(angle),.017+.019*f,c)
+  }
+ }else{
+  for(const q of m.shots)glow(q.x,q.y,q.r)
+  if(k==='wheel')for(let i=0;i<3;i++){
+   const d=m.dir+.62+i*tau/3+t/m.duration*4.7
+   glow(b.x+.455*Math.cos(d),b.y+.455*Math.sin(d),.081)
+  }
+  if(k==='wave'||k==='sun'){
+   if(k==='wave')g.translate(b.x,b.y)
+   circle(g,m.radius||.001,c,.025)
+  }
+  if(k==='shadow')glow(t<.45?m.x:m.x2,t<.45?m.y:m.y2,.12)
+  if(k==='wind'||k==='still'||k==='magnet'||k==='guard'||k==='dive'){
+   for(let i=0;i<22;i++){
+    const d=i*tau/22+t,r=.16+t*(k==='wind'?.65:1.45)
+    glow(b.x+r*Math.cos(d),b.y+r*Math.sin(d),.015)
+   }
+  }
+ }
+ g.restore()
+}
+const storyDropPercent=k=>({R:25,SR:15,SSR:5}[rank[k]])
+function story(){
+ const [name,b,f,line]=foes[selected]
+ panel.innerHTML='<h1>ストーリー</h1><p>頂点への挑戦　'+data.cleared+' / 8 勝利</p><div class="route">'+foes.map((v,i)=>'<button class="'+(i===selected?'chosen':'')+'" '+(i>data.cleared?'disabled':'')+' onclick="selected='+i+';story()">'+String(i+1).padStart(2,'0')+'<small>'+(i<data.cleared?'制覇':i===data.cleared?'挑戦':'未開放')+'</small></button>').join('')+'</div>'+
+ '<section class="enemy"><div id="model"></div><div><em>STAGE 0'+(selected+1)+'</em><h2>'+name+'</h2>'+line+'<p class="moveInfo">'+arts[selected].map(v=>v[0]).join(' ／ ')+'<br>'+hints[selected]+'</p></div></section>'+'<p>戦力　自分 '+overall(data.build)+'　／　相手 '+f+'</p>'+numbers(power(b,false,f))+
+ '<p>勝利時に'+storyDropPercent(b[0])+'%の確率でこのステージ限定のパーツを1個獲得</p><div class="grid">'+b.map((k,j)=>'<div class="card"><small>'+label(j,k)+'</small>'+names[j][k]+'</div>').join('')+'</div><button class="primary" onclick="choose('+selected+')">対戦準備</button><p>再挑戦でも入手可能。重複でも技を継承し、50コイン獲得。</p>'
+ $('#model').append(topArt(b))
+}
+function aura(p,r,t,tilt){
+ // A single moving highlight per high grade component.
+ g.save();g.scale(1,tilt)
+ p.parts.forEach((k,j)=>{
+  if(rank[k]==='R')return
+  const a=t*(j===1?-1:1)*1.3+tau*j/3,col=tint(k)
+  g.shadowColor=col;g.shadowBlur=rank[k]==='SSR'?9:4
+  circle(g,r*1.14,col,rank[k]==='SSR'?2.6:1.7,a,a+.77)
+  if(rank[k]==='SSR')circle(g,r*1.14,'#fff6d8',3,a+.68,a+.76)
+ })
+ g.restore()
+}
+function finish(win){
+running=false;document.documentElement.classList.remove("playing")
+const storyMode=stage>=0, first=storyMode&&win&&stage===data.cleared
+if(!storyMode&&win)data.cpuWins++
+const bonus=!storyMode&&win&&data.cpuWins%cpuPrize.every===0
+const extra=storyMode?0:types[data.tier][4]
+const reward=storyMode?(win?150:60):(win?cpuPrize.win:cpuPrize.loss)+(bonus?cpuPrize.extra:0)+(win?extra:0)
+let drop=storyMode?'':cpuMeter(bonus)+'<p>CPU戦　通算 '+data.cpuWins+' 勝'+(bonus?'　ボーナス加算済み':'')+'</p>',art
+if(!storyMode){
+ if(extra)drop+='<p>'+types[data.tier][0]+(win?'撃破　＋'+extra+' C 加算済み':'に敗北')+'</p>'
+ data.tier=nextTier(Math.random())
+}
+data.money+=reward
+const earned=win?(storyMode?1+Math.floor(stage/3):(extra===500?6:extra?3:0)+(bonus?1:0)):0
+data.chips+=earned
+if(first)data.cleared++
+if(win&&storyMode){
+if(Math.random()<storyDropPercent(rival[0])/100){
+let j=Math.floor(Math.random()*3),k=rival[j],dup=data.owned[j].includes(k)
+if(dup)data.money+=50;else data.owned[j].push(k)
+inherit(j,k,stage)
+drop='<p class="unique">'+origin(k)+' 限定</p><div id=loot></div><strong style="color:'+tint(k)+'">'+labels[j]+'・'+rank[k]+'　'+names[j][k]+'</strong><p>'+(dup?'所持済み　＋50コイン':'新パーツ獲得！')+'</p><p>継承技「'+moves[stage][0]+'」<br>'+traits[stage]+'</p><button class="textBtn" onclick="data.build['+j+']='+k+';data.choice='+stage+';dlg.close();show(1)">この技を装着</button>';art=topArt(rival,j);slot=j
+}else drop='<p>今回はドロップなし</p>'
+}
+save()
+for(let k of nav.children)k.disabled=false
+let next=storyMode&&win&&stage<7
+dlg.innerHTML='<h1>'+(win?'VICTORY':'DEFEAT')+'</h1>'+(first?(stage===7?'全ステージ制覇！':'次のステージ解放！'):win?'勝利！':'敗北…')+'　<span class=coin>C</span> +'+reward+'<p>電撃壁のダメージ　自分 '+actors[0].loss+'　相手 '+actors[1].loss+'</p>'+(earned?'<p class="unique">強化チップ ＋'+earned+'</p>':'')+drop+(next?'<button class=primary onclick="dlg.close();choose(stage+1)">次の相手へ</button>':'<button class=primary onclick="dlg.close();start.click()">再戦する</button>')+'<div class=row>'+(next?'<button class=sub onclick="dlg.close();start.click()">再戦</button>':'')+'<button class=sub onclick="dlg.close();show(1)">カスタム</button>'+(storyMode?'<button class=sub onclick="dlg.close();show(3)">相手選択</button>':'<button class=sub onclick="dlg.close();show(2)">ガチャ</button>')+'</div><button style="margin:16px auto 0" onclick="dlg.close()">閉じる</button>'
+if(art)$('#loot').append(art)
+if(!storyMode){
+ const nextBtn=dlg.querySelector('.primary')
+ if(nextBtn){nextBtn.textContent='次のCPU戦へ';nextBtn.onclick=()=>dlg.close()}
+}
+dlg.showModal();ready()
+}
+
+nav.innerHTML=['CPU戦','カスタム','ガチャ','ストーリー'].map((n,i)=>'<button onclick="'+(i===0?'choose(-1)':'show('+i+')')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="'+['M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-2 4 4 4M14 8l4-4 3-1-1 4-4 4M9 14l-4 4m-2-4 7 7m-4-3-4 4','M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5','M6 21a5.6 5.6 0 0 1-3-9L12 3a6 6 0 0 1 9 8l-9 9a6 6 0 0 1-6 1ZM7 8l9 9M14 6l2-1','M12 20Q6 16 2 18V4Q7 2 12 6Q17 2 22 4V18Q16 16 12 20V6'][i]+'"/></svg>'+n+'</button>').join('')
+function circle(c,r,f,w=0,a=0,b=tau){c.beginPath();c.arc(0,0,r,a,b);if(w){c.lineWidth=w;c.strokeStyle=f;c.stroke()}else{c.fillStyle=f;c.fill()}}
+function poly(c,pts,f,s){c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=f;c.fill();if(s){c.strokeStyle=s;c.lineWidth=1.6;c.stroke()}}
+let W,H,X,Y,R,S,stadium=null
+function resize(){if(page)return;stadium=null;W=C.clientWidth;H=C.clientHeight;let d=Math.min(devicePixelRatio,2);C.width=W*d;C.height=H*d;g.setTransform(d,0,0,d,0,0);X=W/2;Y=H*.49;R=Math.min(W*.443,H*.915);S=Math.min(H*.435,R*.9)}
+window.onresize=resize
+let actors=[],fx=[],last=0,age=0,cool=0
+function ready(){
+turn=0;move=null;age=0;notes=[];mark=null;start.hidden=false;pad.hidden=true;C.style.touchAction=''
+const regular=stage<0
+const tier=types[data.tier]
+if(regular)rival=tier[1]
+pattern=regular?tier[3]:stage
+targeting=false;skill=currentSkill();spent=false;burst=null;skillUI()
+$('#guide').hidden=false
+const level=regular?tier[2]:foes[stage][2]
+actors=[data.build,rival].map((b,i)=>{
+ const [a,d,s,mobility]=power(b,!i,i?level:undefined)
+ return {loss:0,shock:0,contact:false,coast:0,parts:b,art:makeRotor(b),a,d,s,pace:1+(mobility-10)*.018,x:i?.49:-.49,y:i?-.13:.13,vx:0,vy:0,h:100,angle:0,color:i?red:blue,trail:[]}
+})
+$('.side:first-child small').textContent='PLAYER  ·  '+overall(data.build)
+you.textContent=names[0][data.build[0]];cpu.textContent=names[0][rival[0]];fx=[]
+start.textContent='バトル開始';start.disabled=false
+$('.side:last-child small').textContent=regular?(data.tier?tier[0]+' ＋'+tier[4]+' C':'CPU'):'STAGE 0'+(stage+1)
+$('.side:last-child small').textContent+='  ·  '+level
+$('#rewards').hidden=!regular
+$('#rewards').innerHTML=regular?cpuMeter():''
+tip.textContent=regular&&data.tier?'撃破で追加報酬　｜　'+arts[pattern][0][0]+'に注意':(regular?'敗北でも ＋'+cpuPrize.loss+' C':foes[stage][0]+'戦')+'　｜　黄色い壁に接触で −'+shockDamage
+$('#guideText').textContent=skill>=0?'継承技「'+moves[skill][0]+'」　'+traits[skill]:!data.played?'水色の輪が自分。場内をタップして相手に体当たり！':''
+resize()
+}
+function paintStadium(){
+ g.clearRect(0,0,W,H)
+ g.save();g.translate(X,Y);g.scale(R/500,S/500)
+ // Turned steel lip, inset playing surface and two slim team markers.
+ circle(g,544,'#060708')
+ circle(g,539,alloy(g,'#74787e',.5))
+ circle(g,534,'#1b1f22')
+ circle(g,527,alloy(g,'#393f43',-.2))
+ circle(g,509,'#080a0b')
+ circle(g,503,alloy(g,'#595f62',-.5))
+ const floor=g.createRadialGradient(-42,-96,12,0,0,495)
+ ;['#313639','#282d30','#212528','#181b1d','#101214'].forEach((v,i)=>floor.addColorStop([0,.42,.82,.95,1][i],v))
+ circle(g,494,floor)
+ const inner=g.createLinearGradient(0,-490,0,490)
+ inner.addColorStop(0,'#02030590');inner.addColorStop(.25,'#080a0c00');inner.addColorStop(.84,'#080a0c00');inner.addColorStop(1,'#848d9614')
+ circle(g,492,inner)
+ circle(g,470,'#ffffff1e',1)
+ circle(g,443,'#a8bdca39',1.2)
+ circle(g,136,'#a8bdca2b',1.2)
+ circle(g,117,'#a8bdca19',1)
+ for(let i=0;i<120;i++){
+  g.rotate(pi/60);let big=i%5===0
+  g.fillStyle=big?'#f3f8ff77':'#f3f8ff36';g.fillRect(big?444:449,-1,big?15:7,big?2:1.2)
+ }
+ g.setLineDash([4,10]);circle(g,336,'#a8bdca1f',1.8);g.setLineDash([])
+ for(let i=0;i<4;i++){
+  g.rotate(pi/2)
+  g.fillStyle='#c6cccf3d';g.fillRect(405,-1,28,2)
+  g.fillStyle='#c6cccf19';g.fillRect(136,-.6,265,1.2)
+ }
+ for(let i=0;i<2;i++){
+  const a=i*pi,col=i?blue:red
+  circle(g,515,'#0a0b0c',12,a-1.21,a+1.21)
+  g.shadowBlur=9;g.shadowColor=col;circle(g,515,col,5.5,a-1.21,a+1.21);g.shadowBlur=0
+ }
+ g.save();g.rotate(-.57)
+ circle(g,65,'#e2eaee20',12,0,2.38);circle(g,65,'#e2eaee20',12,pi,pi+2.38);g.restore()
+ for(let x of [-13,13])poly(g,[x-24,27,x-9,27,x+29,-27,x+14,-27],'#e2eaee20')
+ g.restore()
+ ground()
+}
+function drawRotor(p,size,t){
+ const x=X+p.x*R,y=Y+p.y*S
+ g.save()
+ if(running)for(let j=0;j<p.trail.length;j++){
+  const q=p.trail[j];g.globalAlpha=.014*j;g.save()
+  g.translate(X+q[0]*R,Y+q[1]*S)
+  g.scale(1,.78);circle(g,size*.82,p.color);g.restore()
+ }
+ g.globalAlpha=1;g.translate(x,y)
+ if(p.brakeRing>age){
+  g.save();g.scale(1,.82)
+  circle(g,size*(1.03+(p.brakeRing-age)*1.8),'#d8ffff',2)
+  g.restore()
+ }
+ const a=(p===actors[1]&&move?.kind==='still'?0:running?p.angle:t*.43),tilt=running?.82:.75
+ g.save();g.scale(1,tilt);g.translate(0,size*.2)
+ g.shadowColor='#000';g.shadowBlur=size*.26;circle(g,size*.88,'#000b');g.restore()
+ g.save();g.scale(1,tilt)
+ circle(g,size*1.077,p.color+'43',1.4)
+ circle(g,size*1.076,p.color,Math.max(1.7,size*.028),.23,pi-.23)
+ g.restore()
+ aura(p,size,t,tilt)
+ if(p===actors[1]&&move&&!move.rest&&move.t<0){
+  const f=1+move.t/move.wind,k=move.kind
+  if(k==='dive')g.translate(0,-size*f*1.3)
+  if(k==='guard'||k==='still')g.scale(1+.12*f,1-.22*f)
+  else g.translate(size*.05*f*Math.sin(age*66),0)
+ }
+ g.scale(size/100,size/100)
+ profile(g,68,-2,16,tilt,p.art.ring)
+ profile(g,92,-12,12,tilt,p.art.col)
+ g.translate(0,-12);g.scale(1,tilt);disk(g,p.art,a)
+ g.restore()
+}
+function arena(t){
+ if(!stadium){
+  paintStadium()
+  stadium=document.createElement('canvas')
+  stadium.width=C.width;stadium.height=C.height
+  stadium.getContext('2d').drawImage(C,0,0)
+ }else{
+  g.save();g.setTransform(1,0,0,1,0,0)
+  g.clearRect(0,0,C.width,C.height);g.drawImage(stadium,0,0);g.restore()
+ }
+ if(mark&&mark.end>age){g.save();g.translate(X+mark.x*R,Y+mark.y*S);circle(g,12,blue,2);circle(g,4,'white');g.restore()}
+ drawMove()
+ const size=running?Math.min(R*.19,S*.36):Math.min(R*.247,S*.417)
+ for(const p of actors)drawRotor(p,size,t)
+drawBurst()
+for(let h of notes){g.save();g.font='italic 900 23px Arial';g.textAlign='center';g.shadowBlur=5;g.shadowColor='black';g.fillStyle=h.player?blue:'#ffdc63';g.fillText('−'+(h.damage||shockDamage),X+h.x*R,Y+h.y*S+(h.y<0?1:-1)*(size+12+30*(.66-h.life)));g.restore()}
+for(let f of fx){g.fillStyle=f.c;g.fillRect(f.x,f.y,4,4)}
+}
+function aim(p,q,v){let x=q.x-p.x,y=q.y-p.y,d=Math.hypot(x,y)||1;p.vx=x/d*v;p.vy=y/d*v}
+const pad=$('#pad')
+let notes=[],mark=null
+const wallRadius=.82,shockDamage=8,wallHalfAngle=pi/12
+const wallAngles=[-pi/2,pi/2]
+function electricContact(p){
+ const a=Math.atan2(p.y,p.x)
+ return wallAngles.some(center=>Math.cos(a-center)>=Math.cos(wallHalfAngle))
+}
+// A hit requires reaching the rail. Separate from it before taking another hit.
+function resolveWall(p){
+ const r=Math.hypot(p.x,p.y)
+ if(r<wallRadius-.04)p.contact=false
+ if(r<wallRadius)return
+ const nx=p.x/r,ny=p.y/r
+ p.x=nx*wallRadius;p.y=ny*wallRadius
+ const speed=Math.max(0,nx*p.vx+ny*p.vy)
+ p.vx-=1.7*speed*nx;p.vy-=1.7*speed*ny
+ if(!electricContact(p)||p.contact)return
+ p.contact=true
+ if(p.shock>0)return
+ p.h-=shockDamage;p.loss+=shockDamage;p.shock=.9
+ notes.push({x:p.x,y:p.y,life:.66})
+ // Return the top towards the arena so it cannot get pinned on a live rail.
+ const push=Math.max(0,.94-.7*speed)
+ p.vx-=nx*push;p.vy-=ny*push
+}
+function ground(){
+ g.save()
+ g.translate(X,Y);g.scale(R/500,S/500)
+ for(const center of wallAngles){
+  const lo=center-wallHalfAngle,hi=center+wallHalfAngle
+  g.save()
+  circle(g,497,'#130f1c',61,lo-.018,hi+.018)
+  g.shadowBlur=10;g.shadowColor='#ff9a04'
+  circle(g,497,'#ffb11a',47,lo,hi)
+  g.shadowBlur=0
+  circle(g,497,'#69330a',32,lo,hi)
+  circle(g,476,'#fff4a6',5,lo,hi)
+  for(let i=0;i<10;i++){
+   let a=lo+i*(hi-lo)/10
+   circle(g,497,i%2?'#ffb80e':'#ffe881',22,a+.004,a+.036)
+  }
+  g.restore()
+ }
+ g.restore()
+ for(const a of wallAngles){
+  g.save();g.translate(X,Y+Math.sin(a)*S*.986)
+  const k=Math.min(R*.056,S*.092,21);g.scale(k/24,k/24)
+  circle(g,27,'#201708');circle(g,25,'#ffca39',3)
+  poly(g,[-3,-18,11,-18,3,-4,14,-4,-8,19,-3,5,-13,5],'#fff29b')
+  g.restore()
+ }
+}
+const gyro={on:false,zero:null,x:0,y:0,last:0,hold:false}
+const gear=$('#gear'),prefs=$('#prefs'),toggle=$('#toggle'),statusLine=$('#sensor')
+gear.onclick=()=>{if(!running)prefs.showModal()}
+function displaySensor(msg){
+ statusLine.textContent=msg
+ toggle.textContent=gyro.on?'オン':'オフ'
+ gear.style.color=gyro.on?blue:''
+ $('#center').disabled=!gyro.on
+}
+function off(msg=''){
+ clearTimeout(gyro.timer)
+ window.removeEventListener('deviceorientation',sense)
+ gyro.on=false;gyro.zero=null;data.gyro=false;toggle.disabled=false;displaySensor(msg);save()
+}
+function sense(e){
+ if(!Number.isFinite(e.gamma)||!Number.isFinite(e.beta))return
+ const angle=window.screen?.orientation?.angle??window.orientation??0
+ if(!gyro.zero||gyro.zero.angle!==angle){
+  gyro.zero={angle,g:e.gamma,b:e.beta};gyro.x=gyro.y=0
+  clearTimeout(gyro.timer);gyro.on=true;toggle.disabled=false;data.gyro=true;save()
+  displaySensor('基準を設定しました。傾けると水色の点が動きます。')
+ }
+ const x=e.gamma-gyro.zero.g,y=(e.beta-gyro.zero.b+540)%360-180,d=Math.hypot(x,y),a=angle*Math.PI/180
+ const f=Math.min(1,Math.max(0,d-3)*(data.sens||100)/1700)/(d||1)
+ gyro.x=.6*gyro.x+.4*f*(x*Math.cos(a)+y*Math.sin(a))
+ gyro.y=.6*gyro.y+.4*f*(y*Math.cos(a)-x*Math.sin(a))
+ gyro.last=performance.now()
+ if(prefs.open)$('#dot').style.transform='translate('+gyro.x*38+'px,'+gyro.y*38+'px)'
+}
+async function enable(auto=false){
+ const api=window.DeviceOrientationEvent
+ if(!api||!window.isSecureContext)return off('対応スマホでHTTPSのページを開いてください。')
+ toggle.disabled=true;displaySensor('センサーを確認中…')
+ try{
+  if(!auto&&typeof api.requestPermission==='function'&&await api.requestPermission()!=='granted')return off('モーションへのアクセス許可が必要です。')
+  window.addEventListener('deviceorientation',sense)
+  gyro.timer=setTimeout(()=>off('傾きが取得できません。ブラウザの許可を確認して再度オンにしてください。'),3500)
+ }catch{off('センサーの使用を許可してください。')}
+}
+toggle.onclick=()=>gyro.on?off():enable()
+$('#center').onclick=()=>{gyro.zero=null;gyro.x=gyro.y=0}
+$('#sens').value=data.sens||100
+$('#sens').oninput=e=>{data.sens=+e.target.value;save()}
+if(data.gyro)enable(true)
+// Save backups are local files. Nothing is sent to a server.
+const saveKey='spinRush1',backupFormat='SPIN_RUSH_SAVE',backupVersion=1
+const shapeObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
+const whole=(v,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(v)&&v>=min&&v<=max
+function validateSave(raw){
+ if(!shapeObject(raw))throw Error('セーブデータの形式が違います。')
+ if(raw.format!==undefined){
+  if(raw.format!==backupFormat||raw.version!==backupVersion)throw Error('対応していないセーブファイルです。')
+  raw=raw.save
+ }
+ const ok=(v)=>{if(!v)throw Error('セーブデータが壊れているか、対応していない形式です。')}
+ const part=k=>whole(k,0,catalog.length-1)
+ ok(shapeObject(raw)&&whole(raw.money)&&Array.isArray(raw.owned)&&raw.owned.length===3&&Array.isArray(raw.build)&&raw.build.length===3)
+ const owned=raw.owned.map(list=>{
+  ok(Array.isArray(list)&&list.length>0&&list.every(part))
+  return [...new Set(list)]
+ })
+ ok(raw.build.every((k,j)=>part(k)&&owned[j].includes(k)))
+ const result={money:raw.money,owned,build:raw.build.slice()}
+ for(const [key,max] of [['cleared',8],['chips',Number.MAX_SAFE_INTEGER],['cpuWins',Number.MAX_SAFE_INTEGER],['tier',2]]){
+  if(raw[key]!==undefined){ok(whole(raw[key],0,max));result[key]=raw[key]}
+ }
+ for(const key of ['played','splitDrops','gyro']){
+  if(raw[key]!==undefined){ok(typeof raw[key]==='boolean');result[key]=raw[key]}
+ }
+ if(raw.choice!==undefined){ok(whole(raw.choice,-1,7));result.choice=raw.choice}
+ if(raw.sens!==undefined){ok(whole(raw.sens,50,180));result.sens=raw.sens}
+ for(const key of ['levels','inherited']){
+  if(raw[key]===undefined)continue
+  ok(Array.isArray(raw[key])&&raw[key].length===3)
+  result[key]=raw[key].map((map,j)=>{
+   ok(shapeObject(map))
+   const clean={}
+   for(const [k,v] of Object.entries(map)){
+    ok(/^\d+$/.test(k)&&part(Number(k)))
+    if(!owned[j].includes(Number(k)))continue
+    if(key==='levels'){ok(whole(v,1,1000));clean[k]=v}
+    else {ok(Array.isArray(v)&&v.every(i=>whole(i,0,7)));clean[k]=[...new Set(v)]}
+   }
+   return clean
+  })
+ }
+ return result
+}
+const backupStatus=$('#backupStatus'),importFile=$('#importSaveFile')
+$('#exportSave').onclick=()=>{
+ if(running)return
+ try{
+  const payload={format:backupFormat,version:backupVersion,exportedAt:new Date().toISOString(),save:validateSave(data)}
+  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+  const link=document.createElement('a');link.href=url;link.download='spin-rush-save-'+new Date().toISOString().slice(0,10)+'.json'
+  document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+  backupStatus.textContent='セーブファイルをダウンロードしました。新しいサイトで読み込んでください。'
+ }catch(e){backupStatus.textContent='保存できませんでした。'+e.message}
+}
+$('#importSave').onclick=()=>{if(!running)importFile.click()}
+importFile.onchange=async()=>{
+ const file=importFile.files[0];importFile.value=''
+ if(!file||running)return
+ try{
+  if(file.size>1024*1024)throw Error('ファイルが大きすぎます。')
+  const imported=validateSave(JSON.parse(await file.text()))
+  if(!confirm('読み込むデータ：'+imported.money.toLocaleString()+' C / ストーリー '+(imported.cleared??0)+'/8　現在のセーブデータを上書きしますか？')){backupStatus.textContent='読み込みをキャンセルしました。';return}
+  const old=localStorage.getItem(saveKey)
+  if(old!==null){try{localStorage.setItem(saveKey+'.beforeImport',old)}catch{}}
+  localStorage.setItem(saveKey,JSON.stringify(imported))
+  // Replace the in-memory state too, so no pending callback can save old values.
+  data=imported
+  alert('セーブデータを読み込みました。ゲームを再読み込みします。')
+  location.reload()
+ }catch(e){backupStatus.textContent='読み込みに失敗しました。'+e.message}
+}
+
+function tiltDrive(p,dt){
+ if(!gyro.on||performance.now()-gyro.last>500)return
+ if(Math.hypot(gyro.x,gyro.y)<.05){gyro.hold=false;return}
+ if(!gyro.hold&&!targeting&&cool<=0&&Math.hypot(p.vx,p.vy)<1.9*p.pace){
+  p.vx+=gyro.x*4.9*dt*p.pace;p.vy+=gyro.y*4.9*dt*p.pace
+ }
+}
+
+function steer(x,y){
+ if(!running)return
+ let p=actors[0],d=Math.hypot(x,y)
+ if(!d){
+  p.vx=p.vy=0;cool=0;mark=null;p.braked=true
+  p.brakeRing=age+.24;gyro.hold=true
+ }else if(cool>0)return
+ else{
+  p.braked=false
+  const impulse=1.66*p.pace
+  const vx=p.vx*.32+x/d*impulse,vy=p.vy*.32+y/d*impulse
+  const clamp=Math.max(1,Math.hypot(vx,vy)/(2.1*p.pace))
+  p.vx=vx/clamp;p.vy=vy/clamp;cool=.26/p.pace;mark={x:p.x+x/d*.48,y:p.y+y/d*.48,end:age+.26}}
+}
+pad.querySelectorAll('button').forEach((e,i)=>e.onclick=()=>steer(...[[-1,0],[0,-1],[0,0],[0,1],[1,0]][i]))
+C.onpointerdown=e=>{
+ if(!running)return
+ const rect=C.getBoundingClientRect(),p=actors[0],x=(e.clientX-rect.left-X)/R,y=(e.clientY-rect.top-Y)/S
+ if(targeting){if(Math.hypot(x,y)<=1)launch(x,y);return}
+ steer(x-p.x,y-p.y)
+}
+// Cancel browser gestures inside the live match only. Preserve button activation on Safari.
+for(const type of ['dblclick','gesturestart','gesturechange','touchmove']){
+ document.addEventListener(type,e=>{if(running&&e.cancelable)e.preventDefault()},{passive:false})
+}
+fight.addEventListener('touchend',e=>{
+ if(!running||!e.cancelable)return
+ const el=e.target.closest('button')
+ e.preventDefault()
+ if(el&&!el.disabled&&document.elementFromPoint(e.changedTouches[0].clientX,e.changedTouches[0].clientY)?.closest('button')===el)el.click()
+},{passive:false})
+window.addEventListener('keydown',e=>{
+ if(!running)return
+ let i=['ArrowLeft','ArrowUp',' ','ArrowDown','ArrowRight'].indexOf(e.key)
+ if(i>=0){e.preventDefault();if(!e.repeat)pad.querySelectorAll('button')[i].click()}
+})
+start.onclick=()=>{
+ if(running)return
+ document.documentElement.classList.add("playing");resize()
+ gyro.hold=false;running=true;age=cool=elapsed=0;strike=stage<0?2.4:1.8;start.hidden=true;pad.hidden=false;C.style.touchAction='none'
+ let [a,b]=actors
+ aim(a,b,.6);aim(b,a,1.05)
+ $('#guide').hidden=true;data.played=true;skillUI()
+ tip.textContent=pattern>=0?'相手の構えを見て、技の後に反撃':'タップで加速　｜　滑りすぎる前に「停止」'
+ for(let k of nav.children)k.disabled=true
+}
+function step(dt){
+ age+=dt;cool=Math.max(0,cool-dt)
+ pad.style.setProperty('--fill',100*(1-cool*actors[0].pace/.26)+'%')
+ let [a,b]=actors
+ skillUI()
+ playerArt(dt,a,b);if(b.h<=0){finish(true);return}
+ enemyTurn(dt,a,b)
+ if(a.h<=0||b.h<=0){finish(a.h>b.h);return}
+ for(let p of actors){
+ p.angle+=dt*(4+p.h*.29);p.h-=dt*32/p.s
+ p.trail.push([p.x,p.y]);if(p.trail.length>10)p.trail.shift()
+ p.coast=Math.max(0,p.coast-dt)
+ if(p===a){
+ tiltDrive(p,dt)
+ if(p.vx||p.vy)p.braked=false
+ if(!p.braked){
+  p.vx+=(-p.vx*1.65-p.x*.22)*dt
+  p.vy+=(-p.vy*1.65-p.y*.22)*dt
+ }
+ }else if(move?.rest){
+ b.vx*=.94;b.vy*=.94
+ }else if(!move&&!p.coast){
+ let d=Math.hypot(a.x-b.x,a.y-b.y)||1,speed=(stage<0?.91:1+.03*stage)*b.pace
+ const offset=pattern<0?0:[0,.64,0,-.45,.58,-.72,.38,.5][pattern]*(turn%2?-1:1)
+ const pursuit=Math.atan2(a.y-b.y,a.x-b.x)+offset
+ b.vx+=(Math.cos(pursuit)*speed-b.vx)*dt*2.9
+ b.vy+=(Math.sin(pursuit)*speed-b.vy)*dt*2.9
+ }
+ p.x+=dt*p.vx;p.y+=dt*p.vy
+ p.shock=Math.max(0,p.shock-dt)
+ resolveWall(p)
+ }
+ let x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.001,n=x/d,m=y/d,v=(a.vx-b.vx)*n+(a.vy-b.vy)*m
+ let limit=.315
+ if(d<limit&&move&&!move.rest&&move.t>=0&&["rush","burn","zig","trail"].includes(move.kind)){
+ // Pass through during active charges.
+ }else if(d<limit&&move&&!move.rest){
+  a.x-=n*(limit-d);a.y-=m*(limit-d)
+  if(v>0){a.vx-=n*v;a.vy-=m*v}
+ }else if(d<limit){
+ for(let p of actors){
+ let q=p===a?b:a,k=p===a?-1:1
+ p.x+=k*n*(limit-d)/2;p.y+=k*m*(limit-d)/2
+ if(v>0){
+ const impact=Math.max(0,k*(q.vx*n+q.vy*m))
+ if(p===a&&!move?.rest&&counter())continue
+ p.h-=(move?.rest?(p===a?0:1.35):1)*(3.3+impact*(q===a?(stage<0?4:3.1):(stage<0?1.7:2.1)))*q.a/p.d
+ }
+ }
+ if(v>0){
+ let speedA=Math.max(0,a.vx*n+a.vy*m),speedB=Math.max(0,-b.vx*n-b.vy*m)
+ let kickA=1.25+speedB*.62,kickB=1.28+speedA*.87
+ a.vx=-n*kickA;a.vy=-m*kickA;b.vx=n*kickB;b.vy=m*kickB;b.coast=.33
+ for(let i=0;i<18;i++)fx.push({x:X+(a.x+b.x)*R/2,y:Y+(a.y+b.y)*S/2,vx:Math.random()*480-240,vy:Math.random()*420-210,c:i%2?'#ffca36':'white',life:.21})
+ }
+ }
+ // A collision may push a top into the wall even if its own motion did not.
+ if(d<limit)for(const p of actors)resolveWall(p)
+ notes=notes.filter(f=>(f.life-=dt)>0)
+ fx=fx.filter(f=>{f.x+=f.vx*dt;f.y+=f.vy*dt;return(f.life-=dt)>0})
+ if(Math.min(a.h,b.h)<=0)finish(a.h>b.h)
+}
+let elapsed=0
+const delta=1/60
+function frame(ms){
+ const dt=Math.min(.2,(ms-last)/1000);last=ms
+ if(!page){
+  // Use the same physics tick on fast and slow displays.
+  if(running){
+   elapsed+=dt
+   while(running&&elapsed>=delta){step(delta);elapsed-=delta}
+  }
+  arena(ms/1000)
+  document.querySelectorAll('.bar i').forEach((e,i)=>e.style.width=actors[i].h+'%')
+ }
+ requestAnimationFrame(frame)
+}
+function show(i,keepPosition=false){
+ if(running)return
+ page=i;if(i!==1||!keepPosition)selling=false
+ if(!keepPosition)window.scrollTo(0,0)
+ save();fight.hidden=i!==0;panel.hidden=!i
+ ;[...nav.children].forEach((b,j)=>b.className=(i===0&&stage>=0?3:i)===j?'active':'')
+ if(i===3)story()
+ else if(i===0)ready()
+ else if(i===1)customize()
+ else gacha()
+}
+function label(j,k){
+ return '<span class="grade" style="--tone:'+tint(k)+'">'+rank[k]+'</span> '+labels[j]
+}
+function cost(k,lv){return ({R:1,SR:2,SSR:3})[rank[k]]+Math.floor((lv-1)/4)}
+function training(j,k){
+ const lv=levelOf(j,k),price=cost(k,lv)
+ const title=lv===cap(k)?'強化完了':'強化する　−'+price+'枚'
+ return '<div class="training"><div><b>強化チップ　'+data.chips+'枚</b><br><small>'+names[j][k]+'　'+levelText(lv,k)+'</small></div><button class="sub" '+(lv>=cap(k)||data.chips<price?'disabled':'')+' onclick="upgrade('+j+','+k+','+lv+')">'+title+'</button></div><small>ストーリー勝利で1〜3枚。CPU戦は3勝ごとに1枚、強敵に勝つと3枚、超強敵なら6枚。</small>'
+}
+function upgrade(j,k,lv){
+ if(page!==1||selling||data.build[j]!==k||levelOf(j,k)!==lv||lv>=cap(k)||data.chips<cost(k,lv))return
+ data.chips-=cost(k,lv);data.levels[j][k]=lv+1;show(1,true)
+}
+function customize(){
+ const b=data.build,vals=power(b,true)
+ panel.innerHTML='<section class="workshop"><div class="overview"><div id="model"></div><div class="info"><h1>'+names[0][b[0]]+'</h1><small>戦力 '+overall(b)+'</small>'+numbers(vals)+'</div></div>'+
+ '<div class="slots">'+b.map((k,j)=>'<button class="'+(j===slot?'selected':'')+'" onclick="slot='+j+';show(1,true)"><small>'+labels[j]+'　'+levelText(levelOf(j,k),k)+'</small>'+names[j][k]+'<small class="source '+(exclusive(k)?'unique':'')+'">'+origin(k)+'</small></button>').join('')+'</div>'+
+ (selling?'':training(slot,b[slot]))+skillMenu()+'<div class="row between"><h2>'+labels[slot]+'パーツ</h2><small>レア順　'+data.owned[slot].length+' / '+catalog.length+'</small><button class="sub sell" onclick="selling=!selling;show(1,true)">'+(selling?'売却を終了':'パーツ売却')+'</button></div>'+(selling?'<p>手放すパーツを選択。装着中のものは売れません。</p>':'')+
+ '<div id="list"></div><p>パーツを選んで装着。機動が高いほど素早く動けて、次の操作までの時間が短くなります。</p>'+
+ '<button class="primary" onclick="show(0)">'+(stage>=0?'ステージ '+(stage+1)+' へ':'CPU戦へ')+'</button></section>'
+ $('#model').append(topArt(b))
+ for(let k of inventory(slot)){
+  const e=document.createElement('button'),lv=levelOf(slot,k),on=b[slot]===k
+  e.className='item'+(on?' selected':'')
+  e.setAttribute('aria-pressed',on)
+  const trial=b.slice();trial[slot]=k
+  e.innerHTML='<div class="itemBody"><div class="row between"><small class="level"><span class="grade" style="--tone:'+tint(k)+'">'+rank[k]+'</span>　'+levelText(lv,k)+'</small>'+(on?'<small class="equipped">装着中</small>':'')+'</div><b>'+names[slot][k]+'</b>'+numbers(partPower(slot,k))+'</div>'
+  const inherited=skills(slot,k)
+  if(inherited.length)e.querySelector('.itemBody').insertAdjacentHTML('beforeend','<small class="inherit">技　'+inherited.map(i=>moves[i][0]).join('・')+'</small>')
+  if(selling){
+   e.disabled=on
+   if(!on)e.querySelector('.itemBody').insertAdjacentHTML('beforeend','<small class="sell">売却　＋'+price(slot,k)+' C</small>')
+  }
+  e.querySelector('.itemBody').insertAdjacentHTML('afterbegin','<small class="source '+(exclusive(k)?'unique':'')+'">'+origin(k)+'</small>')
+  e.prepend(topArt(trial,slot))
+  e.onclick=()=>{if(selling)return sale(slot,k);data.build[slot]=k;if(inherited.length)data.choice=inherited[0];show(1,true)}
+  $('#list').append(e)
+ }
+}
+let preview=8
+function look(delta){
+ preview=(preview+delta+gachaCount)%gachaCount
+ const k=preview,art=topArt([k,k,k])
+ $('#example').replaceChildren(art)
+ $('#sampleName').innerHTML='<span class="grade" style="--tone:'+tint(k)+'">'+rank[k]+'</span> '+names[0][k]
+ $('#sampleParts').textContent='中 '+names[1][k]+'　 /　下 '+names[2][k]
+ $('#sampleCount').textContent=String(k+1).padStart(2,'0')+' / '+gachaCount
+}
+function gacha(){
+ panel.innerHTML='<div class="gacha"><div class="row between"><h1>パーツガチャ</h1><small>所持 '+data.owned.flat().filter(k=>!exclusive(k)).length+' / '+gachaCount*3+'</small></div>'+
+ '<div class="showcase"><div class="row between"><small>組み合わせ例</small><small id="sampleCount"></small></div><div class="showrow"><button class="cycle" aria-label="前のコマ" onclick="look(-1)">‹</button><div id="example"></div><button class="cycle" aria-label="次のコマ" onclick="look(1)">›</button></div><h2 id="sampleName"></h2><small id="sampleParts"></small></div>'+
+ '<div class="rates"><span>R　65%</span><span>SR　30%</span><span>SSR　5%</span></div>'+
+ '<div class="draws"><button class="sub" '+(data.money<100?'disabled':'')+' onclick="pull()">1回引く <span><i class="coin">C</i>100</span></button><button class="primary ten" '+(data.money<1000?'disabled':'')+' onclick="pull(10)">10連を引く <span><i class="coin">C</i>1,000</span></button></div>'+
+ '<p>ガチャ専用36種から1個。表示中のコマを切り替えても排出率は同じです。</p>'+
+ '<div class="rule"><h3>重複で自動強化<span>1回で＋1 Lv.</span></h3>戦力とレベル上限<br>R　100 → 120（Lv.10）<br>SR　135 → 165（Lv.15）<br>SSR　175 → 220（Lv.20）<br>重複ごとに50コイン還元。上限到達後は還元のみです。カスタムで強化チップも使えます。</div>'+
+ '<button class="textBtn" onclick="choose(-1)">CPU戦でコインを獲得</button></div>'
+ look(0)
+}
+let batch=[],timer=0
+function pull(count=1){
+ if(timer||data.money<count*100)return
+ data.money-=100*count
+ batch=Array.from({length:count},rollPart)
+ show(2)
+ if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0
+ if(batch.some(x=>!x.dup)){
+  dlg.innerHTML='<div class="charge"></div><h2>新しいパーツを検出</h2><button class="textBtn" onclick="reveal()">スキップ</button>'
+  timer=setTimeout(reveal,850)
+ }else reveal()
+}
+dlg.addEventListener('close',()=>{clearTimeout(timer);timer=0})
+function reveal(){
+ clearTimeout(timer);timer=0
+ const count=batch.length,dups=batch.filter(x=>x.dup).length,up=batch.filter(x=>x.dup&&x.before<x.after).length
+ dlg.innerHTML='<h2>'+(count===10?'10連ガチャ':'ガチャ結果')+'</h2><p>新規 '+(count-dups)+'個　強化 '+up+'回　還元 ＋'+dups*50+' C</p><div id="results" class="'+(count===1?'single':'multi')+'"></div><div class="row"><button class="sub" onclick="dlg.close()">閉じる</button><button class="sub" '+(data.money<100*count?'disabled':'')+' onclick="pull('+count+')">もう'+count+'回　Ⓒ '+(100*count).toLocaleString()+'</button></div>'
+ batch.forEach(({j,k,dup,before,after},i)=>{
+  const b=data.build.slice();b[j]=k
+  const e=document.createElement('button')
+  e.style.setProperty('--tone',tint(k));e.style.animationDelay=i*.05+'s'
+  const upgraded=dup&&before<after
+  const msg=!dup?'NEW　Lv.1':upgraded?'Lv.'+before+' → '+after+(after===cap(k)?' MAX':''):levelText(after,k)
+  e.innerHTML='<div><small>'+label(j,k)+'</small><b>'+names[j][k]+'</b><div class="'+(dup&&!upgraded?'muted':'gain')+'">'+msg+'</div>'+
+   (count===1?numbers(partPower(j,k,after))+(upgraded?'<small>全能力が上昇</small>':'')+'<div class="equipBtn">装着する</div>':'')+'</div>'
+  e.prepend(topArt(b,j));e.setAttribute('aria-label',names[j][k]+' '+msg+' を装着')
+  e.onclick=()=>{data.build=b;slot=j;dlg.close();show(1)}
+  $('#results').append(e)
+ })
+ if(count===10)$('#results').insertAdjacentHTML('afterend','<p class="selectHint">タップで装着。強化は自動で反映されます。</p>')
+}
+show(0);requestAnimationFrame(frame)
+
+</script></body></html>
