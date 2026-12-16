@@ -231,6 +231,12 @@ html.playing #arena{height:clamp(126px,calc(100svh - 375px),715px)}
 .skillCard h3{color:#f0f0f2}
 .extraArt{width:84px;height:84px;margin:12px auto;border-radius:50%;border:2px solid var(--tone);box-shadow:inset 0 0 0 8px #12161b,inset 0 0 0 10px var(--tone),0 0 24px color-mix(in srgb,var(--tone) 35%,transparent);display:grid;place-items:center;color:var(--tone);font-size:31px;background:#1b2025}
 @media(max-width:420px){#pad #cast,#pad #extraCast{font-size:13px;min-height:62px;max-width:none}#pad #brake{min-height:62px}}
+
+.extraDraws .primary{min-height:54px}
+.extraResults{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:14px 0}
+.extraResults button{flex-direction:column;gap:4px;min-height:80px;padding:9px 5px;border:1px solid var(--tone);background:#191e24;border-radius:10px;color:var(--fg);overflow-wrap:anywhere;font-size:14px}
+.extraResults button b{font-size:14px}
+.extraAgain{margin-top:16px}
 </style>
 </head>
 <body>
@@ -698,9 +704,10 @@ const extraSkills=[
  {name:'再起',grade:'SSR',kind:'heal',mode:'self',desc:'体力を17回復し、移動操作の待ち時間を解消。',life:.8,heal:17},
  {name:'ベクトル',grade:'SSR',kind:'bolt',mode:'direction',desc:'方向を狙い高速弾を発射。18ダメージ＋吹き飛ばし。',life:1,damage:18},
  {name:'アンカー',grade:'SSR',kind:'anchor',mode:'point',desc:'指定位置に引力を発生。必殺技中の敵は引き寄せ不可。最後の衝撃が命中すれば16ダメージ。',life:1.15,damage:16},
- {name:'レールストライク',grade:'SSR',kind:'rail',mode:'point',desc:'壁付近をタップして突入。壁沿いを加速しながら約半周し、接触した敵に20ダメージと吹き飛ばし。電撃壁はダメージを受ける。停止で中断可能。',life:1.5,damage:20}
+ {name:'レールストライク',grade:'SSR',kind:'rail',mode:'point',desc:'壁付近をタップして突入。壁沿いを加速しながら約半周し、接触した敵に20ダメージと吹き飛ばし。発動中は電撃壁のダメージを無効化。停止で中断可能。',life:1.5,damage:20}
 ]
 const extraPrice=2000,extraRefund=500
+const maxExtraDraw=()=>Math.max(0,Math.min(10,Math.floor(data.money/extraPrice)))
 const extraTone=id=>({R:'#b2c3cf',SR:'#beb2ff',SSR:'#f1c37d'}[extraSkills[id].grade])
 const validExtra=id=>Number.isInteger(id)&&id>=0&&id<extraSkills.length
 data.extraOwned=Array.isArray(data.extraOwned)?[...new Set(data.extraOwned.filter(validExtra))]:[]
@@ -715,6 +722,10 @@ function rollExtra(roll=Math.random(),pick=Math.random()){
  if(duplicate)data.money+=extraRefund
  else{data.extraOwned.push(id);if(data.extraChoice===-1)data.extraChoice=id}
  return {id,duplicate}
+}
+function rollExtraBatch(count=1){
+ if(!Number.isInteger(count)||count<1||count>maxExtraDraw())return []
+ return Array.from({length:count},()=>rollExtra())
 }
 function equipExtra(id){
  if(running||id!==-1&&!data.extraOwned.includes(id))return
@@ -782,7 +793,10 @@ function railTick(m,t,dt,a,b,v){
   const angle=m.wallAngle+m.arc
   a.x=m.rad*Math.cos(angle);a.y=m.rad*Math.sin(angle)
   const onRail=electricContact(a)
-  if(onRail&&!m.electric&&a.shock<=0){a.h-=shockDamage;a.loss+=shockDamage;a.shock=.9;notes.push({x:a.x,y:a.y,life:.66,damage:shockDamage})}
+  if(onRail&&!m.electric){
+   tip.textContent='レールストライク　電撃無効'
+   for(let i=0;i<8;i++)fx.push({x:X+a.x*R,y:Y+a.y*S,vx:Math.random()*200-100,vy:Math.random()*200-100,c:'#ffe0a3',life:.22})
+  }
   m.electric=onRail
  }
  a.vx=(a.x-oldX)/dt;a.vy=(a.y-oldY)/dt
@@ -1454,14 +1468,14 @@ const pad=$('#pad')
 let notes=[],mark=null
 const wallRadius=.82,shockDamage=8,wallHalfAngle=pi/12
 const wallAngles=[-pi/2,pi/2]
-const hopDuration=.34,hopCooldown=1.45,hopMinSpeed=.95
+const hopDuration=.68,hopCooldown=1.45,hopMinSpeed=.95
 function wallHopHeight(p){
  const t=age-p.hopStart
  return t>=0&&t<hopDuration?Math.sin(Math.PI*t/hopDuration):0
 }
 function wallAirborne(p){
  const t=age-p.hopStart
- return p===actors[0]&&t>=.045&&t<=.29
+ return p===actors[0]&&t>=.09&&t<=.58
 }
 function startWallHop(p,nx,ny,speed){
  p.hopStart=age;p.hopReady=age+hopCooldown;p.braked=false
@@ -1489,6 +1503,7 @@ function resolveWall(p){
  }
  if(!live||p.contact)return
  p.contact=true
+ if(p===actors[0]&&railActive())return
  if(p.shock>0)return
  const damage=inArena()&&p===actors[1]?Math.round(shockDamage*(1-.5*arenaPressure())):shockDamage
  p.h-=damage;p.loss+=damage;p.shock=.9
@@ -1852,8 +1867,12 @@ function gachaTabs(){
  return '<div class="gachaTabs"><button class="'+(gachaMode===0?'active':'')+'" onclick="gachaMode=0;show(2)">パーツガチャ</button><button class="'+(gachaMode===1?'active':'')+'" onclick="openSkillGacha()">スキルガチャ</button></div>'
 }
 function openSkillGacha(){if(running)return;gachaMode=1;show(2)}
+function extraDrawButtons(again=false){
+ const max=maxExtraDraw(),single=again?'もう1回':'1回引く',multi=max>=2?(again?'もう'+max+'連':'最大 '+max+'連'):'最大10連'
+ return '<div class="draws extraDraws"><button class="sub" '+(max<1?'disabled':'')+' onclick="pullExtra(1)">'+single+' <span><i class="coin">C</i>2,000</span></button><button class="primary" '+(max<2?'disabled':'')+' onclick="pullExtra(maxExtraDraw())">'+multi+' <span><i class="coin">C</i>'+((max>=2?max:10)*extraPrice).toLocaleString()+'</span></button></div>'
+}
 function skillGacha(){
- panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>スキルガチャ</h1><small>所持 '+data.extraOwned.length+' / '+extraSkills.length+'</small></div><div class="extraArt" style="--tone:#f1c37d">✦</div><h2>スキルモジュール</h2><p>どのコマにも1つ装備可能。ストーリー継承技とは別枠で1試合に1度使えます。</p><div class="rates"><span>R　65%</span><span>SR　28%</span><span>SSR　7%</span></div><button class="primary" '+(data.money<extraPrice?'disabled':'')+' onclick="pullExtra()">1回引く　Ⓒ 2,000</button><p>重複時は500コイン還元。入手済みのスキルを自由に付け替えられます。</p><button class="textBtn" onclick="show(1)">装備を変更</button><div class="skillPool">'+extraSkills.map((v,i)=>'<div class="skillCard"><h3><span class="grade" style="--tone:'+extraTone(i)+'">'+v.grade+'</span>　'+v.name+(data.extraOwned.includes(i)?'　<small class="equipped">所持</small>':'')+'</h3><p>'+v.desc+'</p></div>').reverse().join('')+'</div></div>'
+ panel.innerHTML=gachaTabs()+'<div class="gacha"><div class="row between"><h1>スキルガチャ</h1><small>所持 '+data.extraOwned.length+' / '+extraSkills.length+'</small></div><div class="extraArt" style="--tone:#f1c37d">✦</div><h2>スキルモジュール</h2><p>どのコマにも1つ装備可能。ストーリー継承技とは別枠で1試合に1度使えます。</p><div class="rates"><span>R　65%</span><span>SR　28%</span><span>SSR　7%</span></div>'+extraDrawButtons()+'<p>1回2,000コイン。所持コインに応じて最大10連。重複時は500コイン還元。入手済みのスキルを自由に付け替えられます。</p><button class="textBtn" onclick="show(1)">装備を変更</button><div class="skillPool">'+extraSkills.map((v,i)=>'<div class="skillCard"><h3><span class="grade" style="--tone:'+extraTone(i)+'">'+v.grade+'</span>　'+v.name+(data.extraOwned.includes(i)?'　<small class="equipped">所持</small>':'')+'</h3><p>'+v.desc+'</p></div>').reverse().join('')+'</div></div>'
 }
 function gacha(){
  if(gachaMode===1){skillGacha();return}
@@ -1866,25 +1885,36 @@ function gacha(){
  '<button class="textBtn" onclick="choose(-1)">CPU戦でコインを獲得</button></div>'
  look(0)
 }
-let batch=[],timer=0,extraResult=null
-function pullExtra(){
+let batch=[],timer=0,extraResults=[]
+function pullExtra(count=1){
  if(running||timer||gachaMode!==1)return
- extraResult=rollExtra()
- if(!extraResult)return
+ if(!Number.isInteger(count)||count<1||count>maxExtraDraw())return
+ extraResults=rollExtraBatch(count)
+ if(!extraResults.length)return
  show(2)
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0
- if(extraResult.duplicate){revealExtra();return}
- dlg.innerHTML='<div class="charge"></div><h2>新しいスキルを検出</h2><button class="textBtn" onclick="revealExtra()">スキップ</button>'
+ if(extraResults.every(r=>r.duplicate)){revealExtra();return}
+ dlg.innerHTML='<div class="charge"></div><h2>新しいスキルを検出</h2><p>'+count+'回分の抽選結果</p><button class="textBtn" onclick="revealExtra()">スキップ</button>'
  timer=setTimeout(revealExtra,900)
 }
 function revealExtra(){
  clearTimeout(timer);timer=0
- if(!extraResult)return
- const {id,duplicate}=extraResult,v=extraSkills[id]
- dlg.innerHTML='<h2>スキル獲得</h2><div class="extraArt" style="--tone:'+extraTone(id)+'">✦</div><h3><span class="grade" style="--tone:'+extraTone(id)+'">'+v.grade+'</span>　'+v.name+'</h3><p class="unique">'+(duplicate?'所持済み　＋500コイン':'NEW')+'</p><p>'+v.desc+'</p><button class="primary" onclick="dlg.close();equipExtra('+id+')">このスキルを装備</button><div class="row"><button class="sub" onclick="dlg.close()">閉じる</button><button class="sub" '+(data.money<extraPrice?'disabled':'')+' onclick="pullExtra()">もう1回　Ⓒ 2,000</button></div>'
+ if(!extraResults.length)return
+ const count=extraResults.length,dups=extraResults.filter(r=>r.duplicate).length
+ const summary='<p>新規 '+(count-dups)+'個　重複 '+dups+'個　還元 ＋'+(dups*extraRefund).toLocaleString()+' C</p>'
+ let cards
+ if(count===1){
+  const {id,duplicate}=extraResults[0],v=extraSkills[id]
+  cards='<div class="extraArt" style="--tone:'+extraTone(id)+'">✦</div><h3><span class="grade" style="--tone:'+extraTone(id)+'">'+v.grade+'</span>　'+v.name+'</h3><p class="unique">'+(duplicate?'所持済み　＋500コイン':'NEW')+'</p><p>'+v.desc+'</p><button class="primary" onclick="dlg.close();equipExtra('+id+')">このスキルを装備</button>'
+ }else{
+  cards='<div class="extraResults">'+extraResults.map(({id,duplicate})=>{
+   const v=extraSkills[id]
+   return '<button onclick="dlg.close();equipExtra('+id+')" style="--tone:'+extraTone(id)+'"><small class="grade">'+v.grade+'</small><b>'+v.name+'</b><small class="'+(duplicate?'':'unique')+'">'+(duplicate?'重複 ＋500 C':'NEW')+'</small></button>'
+  }).join('')+'</div><p>タップで装備。新規スキルはすべて所持済みです。</p>'
+ }
+ dlg.innerHTML='<h2>'+(count===1?'スキル獲得':count+'連スキルガチャ')+'</h2>'+summary+cards+'<div class="extraAgain">'+extraDrawButtons(true)+'</div><button class="sub" style="margin:12px auto 0" onclick="dlg.close()">閉じる</button>'
 }
-
 function pull(count=1){
  if(timer||data.money<count*100)return
  data.money-=100*count
